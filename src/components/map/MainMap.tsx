@@ -1,0 +1,170 @@
+import { MapLibre } from './maplibre'
+import { useEffect, useRef, useState } from 'react'
+import { DEMO_BASE_OFFSET } from '../../config/demoData'
+import { buildMapStyle, MAP_ZOOM, mapBearing } from '../../config/mapStyle'
+import { THEMES } from '../../config/themes'
+import { useT } from '../../i18n/useT'
+import { setBase } from '../../store/game'
+import { openEditor } from '../../store/editor'
+import { useHudStore } from '../../store/useHudStore'
+import { useSettings } from '../../store/useSettings'
+import { useUiStore } from '../../store/useUiStore'
+import type { LngLat } from '../../types/hud'
+import { missionPosition } from '../../utils/baseOrbit'
+import { endOfDay, useNow } from '../../utils/clock'
+import { MapMarker } from './MapMarker'
+import { MissionMarker } from './MissionMarker'
+import { PlayerArrow } from './PlayerArrow'
+
+const isDesktop = () => window.matchMedia('(min-width: 1024px)').matches
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+function handlePick({ lng, lat }: LngLat) {
+  const { picking, editor, set } = useUiStore.getState()
+  if (picking === 'base') {
+    set({ picking: null })
+    setBase({ lng, lat }, 'manual')
+  } else if (picking === 'mission' && editor) {
+    set({
+      picking: null,
+      editor: { ...editor, draft: { ...editor.draft, location: { type: 'geo', lng, lat } } },
+    })
+  }
+}
+
+export default function MainMap() {
+  const t = useT()
+  const container = useRef<HTMLDivElement>(null)
+  const [map, setMap] = useState<MapLibre | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  const missions = useHudStore((s) => s.missions)
+  const base = useHudStore((s) => s.player.base)
+  const theme = useSettings((s) => s.theme)
+  const selectedId = useUiStore((s) => s.selectedId)
+  const focusNonce = useUiStore((s) => s.focusNonce)
+  const picking = useUiStore((s) => s.picking)
+  const demo = useUiStore((s) => s.demo)
+  const draftLocation = useUiStore((s) => s.editor?.draft.location)
+  const today = endOfDay(useNow(30_000))
+
+  useEffect(() => {
+    let instance: MapLibre
+    let loaded = false
+    try {
+      instance = new MapLibre({
+        container: container.current!,
+        style: buildMapStyle(THEMES[useSettings.getState().theme].map),
+        center: useHudStore.getState().player.base,
+        zoom: MAP_ZOOM,
+        minZoom: 3,
+        maxZoom: 18,
+        attributionControl: false,
+        dragRotate: false,
+        pitchWithRotate: false,
+      })
+    } catch {
+      queueMicrotask(() => setFailed(true)) // No WebGL
+      return
+    }
+    instance.touchZoomRotate.disableRotation()
+    instance.keyboard.disableRotation()
+    instance.on('idle', () => {
+      loaded = true
+      setFailed(false)
+    })
+    instance.on('error', () => {
+      if (!loaded) setFailed(true)
+    })
+    instance.on('click', (e) => handlePick(e.lngLat))
+    instance.on('contextmenu', ({ lngLat: { lng, lat } }) => {
+      if (useUiStore.getState().picking) handlePick({ lng, lat })
+      else openEditor({ type: 'geo', lng, lat })
+    })
+    setMap(instance)
+    return () => instance.remove()
+  }, [])
+
+  const styledTheme = useRef(theme)
+  useEffect(() => {
+    if (!map || styledTheme.current === theme) return
+    styledTheme.current = theme
+    map.setStyle(buildMapStyle(THEMES[theme].map))
+  }, [map, theme])
+
+  // The base moved (first location, manual pick, demo): bring it into view.
+  useEffect(() => {
+    if (!map) return
+    const offset = demo && isDesktop() ? DEMO_BASE_OFFSET : ([0, 0] as [number, number])
+    map.easeTo({ center: base, zoom: MAP_ZOOM, bearing: mapBearing(demo), offset, duration: 0 })
+  }, [map, base, demo])
+
+  useEffect(() => {
+    if (!map || focusNonce === 0) return
+    const { missions, player } = useHudStore.getState()
+    const target = missions.find((m) => m.id === useUiStore.getState().selectedId)
+    if (!target) return
+    map.flyTo({
+      center: missionPosition(target, player.base),
+      zoom: Math.max(map.getZoom(), MAP_ZOOM),
+      offset: isDesktop() ? [0, 0] : [0, -map.getContainer().clientHeight * 0.14],
+      duration: reducedMotion() ? 0 : 1100,
+      essential: true,
+    })
+  }, [map, focusNonce])
+
+  return (
+    <div className="absolute inset-0">
+      <div
+        ref={container}
+        className="main-map map-fallback"
+        style={{ position: 'absolute', inset: 0 }}
+        data-picking={picking !== null}
+        role="region"
+        aria-label={t.map.label}
+      />
+      <div className="vignette absolute inset-0" />
+      {map && (
+        <>
+          <MapMarker map={map} position={base} zIndex={2}>
+            <div className="player-dot" role="img" aria-label={t.map.player} title={t.map.player}>
+              <PlayerArrow size={20} className="rotate-45" />
+            </div>
+          </MapMarker>
+          {missions
+            .filter((m) => m.status !== 'completed')
+            .map((m) => (
+              <MissionMarker
+                key={m.id}
+                map={map}
+                mission={m}
+                position={missionPosition(m, base)}
+                selected={m.id === selectedId}
+                later={Date.parse(m.dueAt) > today}
+              />
+            ))}
+          {picking === 'mission' && draftLocation?.type === 'geo' && (
+            <MapMarker map={map} position={draftLocation} zIndex={5}>
+              <div className="pointer-events-none size-5 rounded-full border-[3px] border-white bg-accent" />
+            </MapMarker>
+          )}
+        </>
+      )}
+      {failed && (
+        <div
+          role="alert"
+          className="glass absolute top-1/2 left-1/2 z-10 w-72 -translate-1/2 rounded-xl p-4 text-center leading-relaxed"
+        >
+          {t.map.failed}
+          <button
+            type="button"
+            className="mt-2 block w-full font-semibold text-accent underline underline-offset-4"
+            onClick={() => location.reload()}
+          >
+            {t.map.retry}
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}

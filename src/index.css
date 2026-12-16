@@ -1,0 +1,329 @@
+@import 'tailwindcss';
+
+@theme inline {
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-hud: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-money: var(--money);
+  --color-accent: var(--accent);
+  --color-alert: var(--alert);
+  --color-line: var(--line);
+  --color-inset: var(--inset);
+  --color-solid: var(--solid);
+}
+
+/* ---------- Skins ---------- */
+:root,
+[data-theme='vice-neon'] {
+  --land: #131519;
+  --ink: #f5f7fa;
+  --soft: #a0a6b3;
+  --solid: #191c26;
+  --glass: rgb(27 30 41 / 0.9);
+  --glass-tint: rgb(35 64 78 / 0.55);
+  --glass-edge: #2c5563;
+  --inset: rgb(42 46 59 / 0.62);
+  --line: rgb(255 255 255 / 0.11);
+  --accent: #35c9e8;
+  --accent-deep: #3a9fd9;
+  --money: #43c873;
+  --alert: #ff8f4a;
+  --cta: linear-gradient(100deg, #bd3fd3, #ee5a7b 52%, #f97a30);
+  --cta-ink: #fff;
+  --star-a: #ff5a5f;
+  --star-b: #6c8bff;
+}
+[data-theme='west-coast'] {
+  --land: #0f1411;
+  --ink: #f1f7ef;
+  --soft: #9db0a2;
+  --solid: #152019;
+  --glass: rgb(20 30 24 / 0.91);
+  --glass-tint: rgb(38 84 56 / 0.5);
+  --glass-edge: #33694a;
+  --inset: rgb(40 58 47 / 0.6);
+  --accent: #8fdcab;
+  --accent-deep: #3fa568;
+  --money: #a8e05f;
+  --cta: linear-gradient(100deg, #1d7a45, #4aa852 60%, #8cbf3f);
+}
+[data-theme='classic-2004'] {
+  --land: #12100c;
+  --ink: #faf3e3;
+  --soft: #b8aa8d;
+  --solid: #1d1810;
+  --glass: rgb(28 23 15 / 0.92);
+  --glass-tint: rgb(96 68 22 / 0.45);
+  --glass-edge: #75592a;
+  --inset: rgb(62 50 30 / 0.55);
+  --accent: #f3c766;
+  --accent-deep: #cf8f2b;
+  --money: #7fc46b;
+  --cta: linear-gradient(100deg, #b86a12, #e2972b 60%, #f3c14f);
+  --cta-ink: #1a1206;
+}
+
+/* ---------- Base ---------- */
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  overflow: hidden;
+  background: var(--land);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  color-scheme: dark;
+  -webkit-font-smoothing: antialiased;
+}
+button,
+select,
+label:has(input) {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.2) transparent;
+}
+
+/* ---------- Surfaces ---------- */
+@utility glass {
+  background: var(--glass);
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 34px rgb(0 0 0 / 0.42);
+  backdrop-filter: blur(14px);
+}
+@utility panel {
+  background: linear-gradient(180deg, var(--glass-tint), transparent 70px), var(--glass);
+  border: 1px solid var(--glass-edge);
+  box-shadow:
+    0 12px 38px rgb(0 0 0 / 0.5),
+    inset 0 1px 0 rgb(255 255 255 / 0.06);
+  backdrop-filter: blur(14px);
+}
+@utility cta {
+  background: var(--cta);
+  color: var(--cta-ink);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    0 2px 14px rgb(0 0 0 / 0.35);
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.22);
+  transition: filter 0.15s;
+  &:hover {
+    filter: brightness(1.1) saturate(1.08);
+  }
+  &:active {
+    filter: brightness(0.94);
+  }
+}
+[data-theme='classic-2004'] .cta {
+  text-shadow: none;
+}
+@utility hud-title {
+  font-family: var(--font-hud);
+  font-weight: 800;
+  text-transform: uppercase;
+  line-height: 1;
+}
+@utility hud-shadow {
+  text-shadow:
+    0 0 14px rgb(0 0 0 / 0.75),
+    0 2px 3px rgb(0 0 0 / 0.7);
+}
+@utility icon-btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  color: var(--soft);
+  transition:
+    color 0.15s,
+    background 0.15s;
+  &:hover {
+    color: var(--ink);
+    background: rgb(255 255 255 / 0.08);
+  }
+}
+@utility field {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgb(0 0 0 / 0.26);
+  color: var(--ink);
+  &::placeholder {
+    color: color-mix(in srgb, var(--soft) 75%, transparent);
+  }
+}
+
+/* ---------- Category ring: list icon, map blip, form option (set --cat) ---------- */
+@utility ring-icon {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid var(--cat);
+  color: var(--cat);
+  background: color-mix(in srgb, var(--cat) 13%, var(--solid));
+}
+.blip {
+  width: 50px;
+  height: 50px;
+  border-width: 3px;
+  box-shadow:
+    0 0 16px color-mix(in srgb, var(--cat) 55%, transparent),
+    0 0 42px color-mix(in srgb, var(--cat) 24%, transparent),
+    inset 0 0 12px color-mix(in srgb, var(--cat) 22%, transparent);
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+.blip:hover {
+  transform: scale(1.08);
+}
+.blip[data-later='true'] {
+  transform: scale(0.68);
+  opacity: 0.7;
+}
+.blip[aria-pressed='true'] {
+  transform: scale(1.06);
+  box-shadow:
+    0 0 0 5px color-mix(in srgb, var(--cat) 20%, transparent),
+    0 0 26px color-mix(in srgb, var(--cat) 75%, transparent),
+    inset 0 0 14px color-mix(in srgb, var(--cat) 34%, transparent);
+}
+.player-dot {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2.5px solid rgb(222 226 232 / 0.75);
+  background: rgb(112 117 127 / 0.72);
+  color: #fff;
+  box-shadow:
+    0 0 22px rgb(255 255 255 / 0.38),
+    0 0 60px rgb(255 255 255 / 0.16);
+}
+
+/* ---------- Bars ---------- */
+.xp-bar {
+  position: relative;
+  height: 14px;
+  padding: 2px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--accent-deep) 80%, transparent);
+  background: rgb(28 38 48 / 0.85);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent-deep) 35%, transparent);
+}
+.xp-fill {
+  height: 100%;
+  border-radius: 5px;
+  background: linear-gradient(90deg, var(--accent-deep), var(--accent));
+  box-shadow:
+    0 0 10px color-mix(in srgb, var(--accent) 55%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 0.35);
+  transition: width 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.xp-ticks {
+  position: absolute;
+  inset: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(20% - 1px),
+    rgb(10 18 26 / 0.75) calc(20% - 1px) 20%
+  );
+}
+
+/* ---------- Wanted stars: the police lights ---------- */
+@keyframes lights {
+  0%,
+  44% {
+    color: var(--star-a);
+    filter: drop-shadow(0 0 7px color-mix(in srgb, var(--star-a) 80%, transparent));
+  }
+  50%,
+  94% {
+    color: var(--star-b);
+    filter: drop-shadow(0 0 7px color-mix(in srgb, var(--star-b) 80%, transparent));
+  }
+  100% {
+    color: var(--star-a);
+  }
+}
+.star-on {
+  color: var(--star-a);
+  fill: currentColor;
+  animation: lights 1.5s linear infinite;
+}
+.star-on:nth-child(even) {
+  color: var(--star-b);
+  animation-delay: -0.75s;
+}
+.star-off {
+  color: rgb(190 196 208 / 0.6);
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.8));
+}
+
+/* ---------- Map ---------- */
+.maplibregl-map {
+  font: inherit;
+}
+.main-map .maplibregl-canvas-container.maplibregl-interactive {
+  cursor: grab;
+}
+.main-map .maplibregl-canvas-container.maplibregl-interactive:active {
+  cursor: grabbing;
+}
+.main-map[data-picking='true'] .maplibregl-canvas-container.maplibregl-interactive {
+  cursor: crosshair;
+}
+/* Shown until tiles arrive, and kept if they never do. */
+.map-fallback {
+  background:
+    linear-gradient(rgb(255 255 255 / 0.028) 2px, transparent 2px) 0 0 / 100% 64px,
+    linear-gradient(90deg, rgb(255 255 255 / 0.028) 2px, transparent 2px) 0 0 / 88px 100%,
+    var(--land);
+}
+.vignette {
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 100% 0, rgb(0 0 0 / 0.5), transparent 42%),
+    radial-gradient(ellipse at 50% 50%, transparent 62%, rgb(0 0 0 / 0.34));
+}
+
+/* ---------- Dialog ---------- */
+dialog {
+  margin: auto;
+  color: inherit;
+}
+dialog::backdrop {
+  background: rgb(5 7 11 / 0.62);
+  backdrop-filter: blur(3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- HUD layer: clicks fall through to the map except on panels ---------- */
+.hud-layer {
+  pointer-events: none;
+}
+.hud-layer :is(.glass, .panel, .xp-bar, a) {
+  pointer-events: auto;
+}
