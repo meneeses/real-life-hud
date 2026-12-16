@@ -1,5 +1,5 @@
 export const en = {
-  brand: 'HUD da Vida Real',
+  brand: 'Real Life HUD',
   nav: {
     label: 'Main',
     map: 'Map',
@@ -42,6 +42,10 @@ export const en = {
     shield: (pct: number) => `Shield: ${pct}%, drops with each wanted star`,
   },
   map: {
+    globe: 'See the globe',
+    backToBase: 'Back to my base',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
     label: 'Mission map',
     blip: (title: string) => `Mission: ${title}`,
     player: 'Your base',

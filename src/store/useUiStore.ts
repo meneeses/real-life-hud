@@ -21,6 +21,8 @@ interface UiState {
   /** Changes on every focus request, so re-selecting a mission flies to it again. */
   focusNonce: number
   hudHidden: boolean
+  /** The map is zoomed out to a region or the whole globe. */
+  farView: boolean
   editor: Editor | null
   picking: 'mission' | 'base' | null
   celebration: CompletionResult | null
@@ -42,6 +44,7 @@ export const useUiStore = create<UiStore>()((set) => ({
   selectedId: null,
   focusNonce: 0,
   hudHidden: false,
+  farView: false,
   editor: null,
   picking: null,
   celebration: null,

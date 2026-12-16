@@ -1,12 +1,12 @@
-# HUD da Vida Real
+# Real Life HUD
 
 Your to-do list as an open-world game. Tasks are missions on a real, dark city map. Finishing them earns cash and XP. Missing a deadline puts wanted stars on you.
 
 ![The HUD in demo mode](docs/screenshots/demo.png)
 
-| Mission passed | Classic 2004 skin | Phone |
-|---|---|---|
-| ![Celebration overlay](docs/screenshots/passed.png) | ![Amber skin](docs/screenshots/classic.png) | ![Phone layout](docs/screenshots/phone.png) |
+| The whole globe | Mission passed | Classic 2004 skin | Phone |
+|---|---|---|---|
+| ![The globe with country names](docs/screenshots/globe.png) | ![Celebration overlay](docs/screenshots/passed.png) | ![Amber skin](docs/screenshots/classic.png) | ![Phone layout](docs/screenshots/phone.png) |
 
 ## Try it
 
@@ -22,6 +22,7 @@ Open `http://localhost:5173/?demo` for a full day of sample missions. The demo h
 | `M` | Hide or show the panels |
 | `Shift + D` | Enter or leave the demo |
 | Right-click the map | New mission at that point |
+| Globe button | Fly out to the whole planet, and back to your base |
 | `Esc` | Close the card, the overlay or map picking |
 
 ## What it does
@@ -29,6 +30,7 @@ Open `http://localhost:5173/?demo` for a full day of sample missions. The demo h
 - Create, edit, finish and delete missions, at a point on the map or "at my base"
 - Wanted stars that follow the clock: each overdue mission adds one, up to five
 - Radar with blips pinned to its edge, pointing the true way to far missions
+- The same map from street level to a globe, with countries, cities and neighborhoods named in your language
 - English and Portuguese, three skins, and sound effects synthesized in the browser
 - Desktop, tablet and phone layouts, keyboard access and reduced motion
 

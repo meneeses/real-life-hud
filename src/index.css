@@ -287,6 +287,24 @@ label:has(input) {
 .main-map[data-picking='true'] .maplibregl-canvas-container.maplibregl-interactive {
   cursor: crosshair;
 }
+/* Once tiles arrive, what shows around the globe is space. */
+.main-map[data-ready='true'] {
+  background:
+    radial-gradient(1px 1px at 22px 34px, rgb(255 255 255 / 0.7), transparent),
+    radial-gradient(1px 1px at 118px 92px, rgb(255 255 255 / 0.4), transparent),
+    radial-gradient(1.5px 1.5px at 176px 21px, rgb(255 255 255 / 0.5), transparent),
+    radial-gradient(1px 1px at 71px 163px, rgb(255 255 255 / 0.45), transparent),
+    radial-gradient(1px 1px at 203px 187px, rgb(255 255 255 / 0.6), transparent),
+    #05070c;
+  background-size: 230px 210px;
+}
+/* From far away every mission near the base lands on the same spot: the base stands for them. */
+.main-map[data-far='true'] .blip[data-near='true'] {
+  visibility: hidden;
+}
+.main-map[data-far='true'] .player-dot {
+  transform: scale(0.5);
+}
 /* Shown until tiles arrive, and kept if they never do. */
 .map-fallback {
   background:

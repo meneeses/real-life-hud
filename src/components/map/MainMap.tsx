@@ -1,7 +1,7 @@
 import { MapLibre } from './maplibre'
 import { useEffect, useRef, useState } from 'react'
 import { DEMO_BASE_OFFSET } from '../../config/demoData'
-import { buildMapStyle, MAP_ZOOM, mapBearing } from '../../config/mapStyle'
+import { buildMapStyle, FAR_ZOOM, globeZoom, MAP_ZOOM, mapBearing } from '../../config/mapStyle'
 import { THEMES } from '../../config/themes'
 import { useT } from '../../i18n/useT'
 import { setBase } from '../../store/game'
@@ -9,15 +9,40 @@ import { openEditor } from '../../store/editor'
 import { useHudStore } from '../../store/useHudStore'
 import { useSettings } from '../../store/useSettings'
 import { useUiStore } from '../../store/useUiStore'
-import type { LngLat } from '../../types/hud'
+import type { Lang, LngLat, ThemeId } from '../../types/hud'
 import { missionPosition } from '../../utils/baseOrbit'
 import { endOfDay, useNow } from '../../utils/clock'
 import { MapMarker } from './MapMarker'
+import { MapControls } from './MapControls'
 import { MissionMarker } from './MissionMarker'
 import { PlayerArrow } from './PlayerArrow'
 
 const isDesktop = () => window.matchMedia('(min-width: 1024px)').matches
+/** Close enough to the base to pile up on it when seen from far away. */
+const isNear = (a: LngLat, b: LngLat) => Math.abs(a.lng - b.lng) < 0.5 && Math.abs(a.lat - b.lat) < 0.5
+const styleFor = (theme: ThemeId, lang: Lang) => buildMapStyle(THEMES[theme].map, lang)
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+function showBase(map: MapLibre, duration: number) {
+  const { demo } = useUiStore.getState()
+  map.flyTo({
+    center: useHudStore.getState().player.base,
+    zoom: MAP_ZOOM,
+    bearing: mapBearing(demo),
+    offset: demo && isDesktop() ? DEMO_BASE_OFFSET : [0, 0],
+    duration: reducedMotion() ? 0 : duration,
+  })
+}
+
+function showGlobe(map: MapLibre) {
+  const { clientWidth, clientHeight } = map.getContainer()
+  map.flyTo({
+    center: [useHudStore.getState().player.base.lng, 12],
+    zoom: globeZoom(clientWidth, clientHeight),
+    bearing: 0,
+    duration: reducedMotion() ? 0 : 2200,
+  })
+}
 
 function handlePick({ lng, lat }: LngLat) {
   const { picking, editor, set } = useUiStore.getState()
@@ -37,27 +62,32 @@ export default function MainMap() {
   const container = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<MapLibre | null>(null)
   const [failed, setFailed] = useState(false)
+  const [ready, setReady] = useState(false)
+  const far = useUiStore((s) => s.farView)
 
   const missions = useHudStore((s) => s.missions)
   const base = useHudStore((s) => s.player.base)
   const theme = useSettings((s) => s.theme)
+  const lang = useSettings((s) => s.lang)
   const selectedId = useUiStore((s) => s.selectedId)
   const focusNonce = useUiStore((s) => s.focusNonce)
   const picking = useUiStore((s) => s.picking)
   const demo = useUiStore((s) => s.demo)
+  const onMap = useUiStore((s) => s.view === 'map')
   const draftLocation = useUiStore((s) => s.editor?.draft.location)
   const today = endOfDay(useNow(30_000))
 
   useEffect(() => {
     let instance: MapLibre
     let loaded = false
+    const { theme, lang } = useSettings.getState()
     try {
       instance = new MapLibre({
         container: container.current!,
-        style: buildMapStyle(THEMES[useSettings.getState().theme].map),
+        style: styleFor(theme, lang),
         center: useHudStore.getState().player.base,
         zoom: MAP_ZOOM,
-        minZoom: 3,
+        minZoom: 0.5,
         maxZoom: 18,
         attributionControl: false,
         dragRotate: false,
@@ -74,9 +104,19 @@ export default function MainMap() {
       if (loaded || !e.tile) return
       loaded = true
       setFailed(false)
+      setReady(true)
     })
     instance.on('error', () => {
       if (!loaded) setFailed(true)
+    })
+    instance.on('zoom', () => {
+      const farView = instance.getZoom() < FAR_ZOOM
+      if (farView !== useUiStore.getState().farView) useUiStore.getState().set({ farView })
+    })
+    // The demo's tilted framing suits a city; a tilted planet just looks wrong.
+    instance.on('zoomend', () => {
+      const bearing = instance.getZoom() < FAR_ZOOM ? 0 : mapBearing(useUiStore.getState().demo)
+      if (Math.abs(instance.getBearing() - bearing) > 0.5) instance.easeTo({ bearing, duration: 400 })
     })
     instance.on('click', (e) => handlePick(e.lngLat))
     instance.on('contextmenu', ({ lngLat: { lng, lat } }) => {
@@ -85,23 +125,24 @@ export default function MainMap() {
     })
     // oxlint-disable-next-line react/set-state-in-effect -- the map can only exist after mount
     setMap(instance)
-    return () => instance.remove()
+    return () => {
+      instance.remove()
+      useUiStore.getState().set({ farView: false })
+    }
   }, [])
 
   useEffect(() => map?.getCanvas().setAttribute('aria-label', t.map.label), [map, t])
 
-  const styledTheme = useRef(theme)
+  const styled = useRef(theme + lang)
   useEffect(() => {
-    if (!map || styledTheme.current === theme) return
-    styledTheme.current = theme
-    map.setStyle(buildMapStyle(THEMES[theme].map))
-  }, [map, theme])
+    if (!map || styled.current === theme + lang) return
+    styled.current = theme + lang
+    map.setStyle(styleFor(theme, lang))
+  }, [map, theme, lang])
 
   // The base moved (first location, manual pick, demo): bring it into view.
   useEffect(() => {
-    if (!map) return
-    const offset = demo && isDesktop() ? DEMO_BASE_OFFSET : ([0, 0] as [number, number])
-    map.easeTo({ center: base, zoom: MAP_ZOOM, bearing: mapBearing(demo), offset, duration: 0 })
+    if (map) showBase(map, 0)
   }, [map, base, demo])
 
   useEffect(() => {
@@ -125,6 +166,8 @@ export default function MainMap() {
         className="main-map map-fallback"
         style={{ position: 'absolute', inset: 0 }}
         data-picking={picking !== null}
+        data-ready={ready}
+        data-far={far}
       />
       <div className="vignette absolute inset-0" />
       {map && (
@@ -142,6 +185,7 @@ export default function MainMap() {
                 map={map}
                 mission={m}
                 position={missionPosition(m, base)}
+                nearBase={isNear(missionPosition(m, base), base)}
                 selected={m.id === selectedId}
                 later={Date.parse(m.dueAt) > today}
               />
@@ -152,6 +196,14 @@ export default function MainMap() {
             </MapMarker>
           )}
         </>
+      )}
+      {map && onMap && (
+        <MapControls
+          far={far}
+          onGlobe={() => (far ? showBase(map, 2200) : showGlobe(map))}
+          onZoomIn={() => map.zoomIn()}
+          onZoomOut={() => map.zoomOut()}
+        />
       )}
       {failed && (
         <div

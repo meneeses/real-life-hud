@@ -11,11 +11,12 @@ interface Props {
   map: MapLibre
   mission: Mission
   position: LngLat
+  nearBase: boolean
   selected: boolean
   later: boolean
 }
 
-export function MissionMarker({ map, mission, position, selected, later }: Props) {
+export function MissionMarker({ map, mission, position, nearBase, selected, later }: Props) {
   const t = useT()
   const { color } = CATEGORIES[mission.category]
   return (
@@ -27,6 +28,7 @@ export function MissionMarker({ map, mission, position, selected, later }: Props
         aria-label={t.map.blip(mission.title)}
         aria-pressed={selected}
         data-later={later}
+        data-near={nearBase}
         title={mission.title}
         onClick={(e) => {
           e.stopPropagation()

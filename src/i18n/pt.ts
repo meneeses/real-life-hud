@@ -44,6 +44,10 @@ export const pt: Dict = {
     shield: (pct) => `Escudo: ${pct}%, cai a cada estrela de procurado`,
   },
   map: {
+    globe: 'Ver o globo',
+    backToBase: 'Voltar para a base',
+    zoomIn: 'Aproximar',
+    zoomOut: 'Afastar',
     label: 'Mapa de missões',
     blip: (title) => `Missão: ${title}`,
     player: 'Sua base',

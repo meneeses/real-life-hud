@@ -30,7 +30,7 @@ const slide = (x: number) => ({
 export default function App() {
   const t = useT()
   const { theme, lang, locationPromptDismissed } = useSettings()
-  const { view, hudHidden, editor, picking, celebration, demo, selectedId } = useUiStore()
+  const { view, hudHidden, editor, picking, celebration, demo, selectedId, farView } = useUiStore()
   const selected = useHudStore((s) =>
     s.missions.find((m) => m.id === selectedId && m.status !== 'completed'),
   )
@@ -41,10 +41,13 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     document.documentElement.lang = LOCALES[lang]
-  }, [theme, lang])
+    document.title = t.brand
+  }, [theme, lang, t])
 
   const onMap = view === 'map'
   const panels = !hudHidden && !picking
+  // A phone has no room for the globe next to the panels.
+  const makeRoom = farView ? 'max-lg:hidden' : ''
   const askLocation = baseSource === 'timezone' && !locationPromptDismissed && !demo
 
   return (
@@ -70,7 +73,7 @@ export default function App() {
               <motion.div
                 key="today"
                 {...slide(-24)}
-                className={`absolute inset-x-3 bottom-[90px] flex max-h-[40dvh] flex-col justify-end lg:inset-x-auto lg:top-[115px] lg:bottom-[211px] lg:left-7 lg:max-h-none lg:w-[335px] lg:justify-start ${selected ? 'max-lg:hidden' : ''}`}
+                className={`absolute inset-x-3 bottom-[90px] flex max-h-[40dvh] flex-col justify-end lg:inset-x-auto lg:top-[115px] lg:bottom-[211px] lg:left-7 lg:max-h-none lg:w-[335px] lg:justify-start ${selected ? 'max-lg:hidden' : makeRoom}`}
               >
                 <MissionSidebar />
               </motion.div>
@@ -90,7 +93,7 @@ export default function App() {
               <motion.div
                 key="detail"
                 {...slide(24)}
-                className="absolute inset-x-3 bottom-[90px] lg:inset-x-auto lg:right-7 lg:bottom-7 lg:w-[334px]"
+                className={`absolute inset-x-3 bottom-[90px] lg:inset-x-auto lg:right-7 lg:bottom-7 lg:w-[334px] ${makeRoom}`}
               >
                 <MissionDetailCard mission={selected} />
               </motion.div>
@@ -99,7 +102,7 @@ export default function App() {
               <motion.div
                 key="location"
                 {...slide(24)}
-                className="absolute inset-x-3 top-[206px] lg:inset-x-auto lg:top-auto lg:right-7 lg:bottom-7 lg:w-[334px]"
+                className={`absolute inset-x-3 top-[206px] lg:inset-x-auto lg:top-auto lg:right-7 lg:bottom-7 lg:w-[334px] ${makeRoom}`}
               >
                 <LocationPrompt />
               </motion.div>
