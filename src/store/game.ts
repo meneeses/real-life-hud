@@ -12,8 +12,8 @@ import { useUiStore } from './useUiStore'
 const ui = () => useUiStore.getState()
 const hud = () => useHudStore.getState()
 
-export function sound(name: Sound) {
-  if (useSettings.getState().sound) playSound(name)
+export function sound(name: Sound, delay = 0) {
+  if (useSettings.getState().sound) playSound(name, delay)
 }
 
 export function selectMission(id: string | null) {
@@ -26,6 +26,7 @@ export function finishMission(id: string) {
   if (!result) return
   sound('complete')
   ui().set({ celebration: result, selectedId: null })
+  runTick()
 }
 
 export function removeMission(id: string) {
@@ -41,10 +42,22 @@ export function removeMission(id: string) {
 }
 
 export function runTick() {
-  const late = hud().tickOverdue()
-  if (!late.length) return
-  sound('alert')
-  for (const m of late) ui().toast({ tone: 'alert', text: getT().toast.overdue(m.title) })
+  const t = getT()
+  const { late, unlocked } = hud().tick()
+  if (late.length) sound('alert')
+  for (const m of late) ui().toast({ tone: 'alert', text: t.toast.overdue(m.title) })
+  // Let the "mission passed" chord or the siren ring out first.
+  if (unlocked.length) sound('unlock', ui().celebration || late.length ? 1.1 : 0)
+  for (const id of unlocked) {
+    ui().toast({
+      tone: 'trophy',
+      text: t.toast.unlocked(t.achievements.items[id].name),
+      action: {
+        label: t.toast.view,
+        run: () => ui().set({ view: 'achievements', hudHidden: false }),
+      },
+    })
+  }
 }
 
 export function setBase(base: LngLat, source: BaseSource) {
@@ -58,8 +71,8 @@ const closeEverything = { hudHidden: false, editor: null, picking: null, celebra
 
 export function enterDemo() {
   if (!realData) {
-    const { missions, player } = hud()
-    realData = { missions, player }
+    const { missions, player, achievements } = hud()
+    realData = { missions, player, achievements }
   }
   pauseWrites(true)
   const start = demoStart()
@@ -88,13 +101,17 @@ export function advanceDemo(minutes: number) {
 
 /** Makes the selected mission (or the next one due) late right now. */
 export function forceOverdue() {
-  const { missions, player, replaceAll } = hud()
+  const { missions, player, achievements, replaceAll } = hud()
   const active = missions
     .filter((m) => m.status === 'active')
     .sort((a, b) => a.dueAt.localeCompare(b.dueAt))
   const target = active.find((m) => m.id === ui().selectedId) ?? active[0]
   if (!target) return
   const dueAt = new Date(now() - 60_000).toISOString()
-  replaceAll({ player, missions: missions.map((m) => (m === target ? { ...m, dueAt } : m)) })
+  replaceAll({
+    player,
+    achievements,
+    missions: missions.map((m) => (m === target ? { ...m, dueAt } : m)),
+  })
   runTick()
 }

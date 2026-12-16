@@ -97,6 +97,8 @@ export const en = {
     removedLate: (title: string) => `Deleted: ${title}. Its star stays.`,
     undo: 'Undo',
     added: (title: string) => `Added: ${title}`,
+    unlocked: (name: string) => `Achievement unlocked: ${name}`,
+    view: 'View',
     demoOff: 'Back to your own missions',
   },
   missions: {
@@ -107,18 +109,45 @@ export const en = {
     empty: 'No missions here.',
     done: (when: string) => `Done ${when}`,
   },
-  soon: {
-    badge: 'Coming soon',
-    achievementsTitle: 'Achievements',
-    achievementsBody: 'Trophies will unlock from what you actually finish. These are the first three.',
-    trophies: [
-      ['Clean record', 'Three days without a wanted star'],
-      ['Speedrunner', 'Three missions done before noon'],
-      ['City legend', '$10,000 earned'],
-    ],
-    statsTitle: 'Stats',
-    statsBody: 'Charts will be drawn from your mission history. Planned for the next version:',
-    stats: ['Completed and late missions by week', 'On-time rate', 'Missions by category'],
+  achievements: {
+    title: 'Achievements',
+    count: (n: number, total: number) => `${n} of ${total} unlocked`,
+    unlockedOn: (date: string) => `Unlocked ${date}`,
+    progressOf: (name: string) => `${name} progress`,
+    items: {
+      clean: {
+        name: 'Clean record',
+        how: 'Go three days in a row without a wanted star',
+        progress: (value: string, goal: string) => `${value} of ${goal} days`,
+      },
+      speedrunner: {
+        name: 'Speedrunner',
+        how: 'Finish three missions before noon on the same day',
+        progress: (value: string, goal: string) => `${value} of ${goal} this morning`,
+      },
+      legend: {
+        name: 'City legend',
+        how: 'Earn $10,000',
+        progress: (value: string, goal: string) => `${value} of ${goal}`,
+      },
+    },
+  },
+  stats: {
+    title: 'Stats',
+    empty: 'No numbers yet.',
+    emptyHint: 'Finish a mission, or load the demo to see a few weeks of play.',
+    rate: 'On-time rate',
+    rateDetail: (onTime: number, total: number) =>
+      `${onTime} of ${total} ${total === 1 ? 'mission' : 'missions'} met the deadline`,
+    weekly: 'Missions by week',
+    onTime: 'On time',
+    late: 'Late',
+    thisWeek: 'This week',
+    week: 'Week of',
+    weekOf: (date: string) => `Week of ${date}`,
+    table: 'Show as a table',
+    weeklyNote: 'A late mission counts in the week of its deadline, even if you finished it later.',
+    byCategory: 'Finished by category',
   },
   settings: {
     open: 'Settings',

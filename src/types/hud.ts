@@ -36,6 +36,10 @@ export type MissionDraft = Pick<
   'title' | 'notes' | 'category' | 'dueAt' | 'rewardCash' | 'rewardXp' | 'wantedRelief'
 > & { location: { type: 'base' } | ({ type: 'geo' } & LngLat) }
 
+export type AchievementId = 'clean' | 'speedrunner' | 'legend'
+/** When each one was unlocked (ISO). Missing means still locked. */
+export type Achievements = Partial<Record<AchievementId, string>>
+
 export type BaseSource = 'timezone' | 'gps' | 'manual'
 
 export interface PlayerState {
@@ -45,6 +49,8 @@ export interface PlayerState {
   residualHeat: number
   /** When the current spell without overdue missions began (ISO), or null. */
   cleanSince: string | null
+  /** When the current stretch without any wanted star began (ISO), or null. */
+  starFreeSince: string | null
   base: LngLat
   baseSource: BaseSource
 }

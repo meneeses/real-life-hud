@@ -216,3 +216,117 @@ test('flies out to the globe and back to the base', async ({ page }) => {
   await page.getByRole('button', { name: 'Mudar para português' }).click()
   await expect(page).toHaveTitle('HUD da Vida Real')
 })
+
+const tab = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const trophy = (page: Page, id: string) => page.getByTestId(`achievement-${id}`)
+const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
+
+/** Saves data before the app starts, once, so a reload keeps what the app wrote. */
+async function seed(page: Page, version: number, player: object, missions: object[]) {
+  const base = { cash: 0, xp: 0, residualHeat: 0, cleanSince: null, base: { lng: -75.18, lat: 39.95 }, baseSource: 'manual' }
+  const state = {
+    missions: missions.map((m, i) => ({
+      id: `seed-${i}`,
+      title: `Seed ${i}`,
+      category: 'work',
+      dueAt: ago(-5),
+      rewardCash: 200,
+      rewardXp: 70,
+      wantedImpact: 1,
+      status: 'active',
+      location: { type: 'base', slot: i },
+      createdAt: ago(1),
+      ...m,
+    })),
+    player: { ...base, ...player },
+    ...(version > 1 && { achievements: {} }),
+  }
+  await page.addInitScript((value) => {
+    if (!localStorage.getItem('hud-da-vida-real')) localStorage.setItem('hud-da-vida-real', value)
+  }, JSON.stringify({ state, version }))
+}
+
+test('data from the first version upgrades, and crossing $10,000 unlocks City legend', async ({ page }) => {
+  await seed(page, 1, { cash: 9900 }, [{ title: 'Last push' }])
+  await page.goto('/')
+  await tab(page, 'Missions').click()
+  await page.getByRole('button', { name: /^Last push/ }).click()
+  await page.getByRole('button', { name: 'Mission passed' }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByText('Achievement unlocked: City legend')).toBeVisible()
+  await page.getByRole('button', { name: 'View', exact: true }).click()
+  await expect(trophy(page, 'legend')).toHaveAttribute('data-unlocked', 'true')
+  await expect(trophy(page, 'legend')).toContainText('Unlocked')
+  await expect(trophy(page, 'clean')).toContainText('0 of 3 days')
+
+  await page.reload()
+  await tab(page, 'Achievements').click()
+  await expect(trophy(page, 'legend')).toHaveAttribute('data-unlocked', 'true')
+  await expect(page.getByText('Achievement unlocked: City legend')).toBeHidden()
+})
+
+test('three days without a star unlock Clean record on the next visit', async ({ page }) => {
+  await seed(page, 2, { starFreeSince: ago(4) }, [{}])
+  await page.goto('/')
+  await expect(page.getByText('Achievement unlocked: Clean record')).toBeVisible()
+  await tab(page, 'Achievements').click()
+  await expect(trophy(page, 'clean')).toHaveAttribute('data-unlocked', 'true')
+})
+
+test('stats are empty at first and count a real late mission', async ({ page }) => {
+  await page.goto('/')
+  await tab(page, 'Stats new').click()
+  await expect(page.getByText('No numbers yet.')).toBeVisible()
+  await tab(page, 'Map').click()
+  await page.getByRole('button', { name: 'New mission' }).click()
+  await page.getByLabel('What needs doing?').fill('Too late')
+  await page.getByLabel('Deadline').fill(localInput(-10))
+  await page.getByRole('button', { name: 'Add mission' }).click()
+  await page.getByRole('button', { name: 'Mission passed' }).click()
+  await page.keyboard.press('Escape')
+  await tab(page, 'Stats new').click()
+  await expect(page.getByTestId('on-time-rate')).toHaveText('0%')
+  await expect(page.getByText('0 of 1 mission met the deadline')).toBeVisible()
+})
+
+test('the demo fills achievements and stats without saving them', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('.maplibregl-canvas').first()).toBeVisible()
+  const saved = () => page.evaluate(() => localStorage.getItem('hud-da-vida-real'))
+  const before = await saved()
+  await page.keyboard.press('Shift+D')
+  await tab(page, 'Achievements').click()
+  await expect(page.getByText('1 of 3 unlocked')).toBeVisible()
+  await expect(trophy(page, 'legend')).toContainText('$2,450 of $10,000')
+  await tab(page, 'Stats new').click()
+  await expect(page.getByTestId('on-time-rate')).toHaveText('80%')
+  const week = page.getByRole('img', { name: 'This week. On time: 2. Late: 1.' })
+  await week.hover()
+  await expect(page.getByText('This week', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Force overdue' }).click()
+  await expect(page.getByRole('img', { name: 'This week. On time: 2. Late: 2.' })).toBeVisible()
+  expect(await saved()).toBe(before)
+
+  await page.keyboard.press('Shift+D')
+  await expect(page.getByText('No numbers yet.')).toBeVisible()
+  await tab(page, 'Achievements').click()
+  await expect(page.getByText('0 of 3 unlocked')).toBeVisible()
+})
+
+test('both tabs fit a phone in Portuguese, in every skin', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/?demo')
+  await page.getByRole('button', { name: 'Mudar para português' }).click()
+  for (const skin of ['Vice Neon', 'West Coast', 'Classic 2004']) {
+    await page.getByRole('button', { name: 'Configurações' }).click()
+    await page.getByText(skin).click()
+    await page.keyboard.press('Escape')
+    for (const [name, text] of [['Conquistas', '1 de 3 liberadas'], ['Estatísticas', '12 de 15 missões dentro do prazo']]) {
+      await page.getByRole('button', { name, exact: true }).click()
+      const panel = page.getByRole('region', { name, exact: true })
+      await expect(panel).toContainText(text)
+      expect(await panel.evaluate((el) => [...el.querySelectorAll('*')].filter((c) => c.getBoundingClientRect().right > 375).length)).toBe(0)
+    }
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
+})
