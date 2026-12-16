@@ -33,6 +33,9 @@
   --cta-ink: #fff;
   --star-a: #ff5a5f;
   --star-b: #6c8bff;
+  /* Chart pair, checked for color blindness against --solid. */
+  --chart-on-time: #3a9fd9;
+  --chart-late: #e0702e;
 }
 [data-theme='west-coast'] {
   --land: #0f1411;
@@ -47,6 +50,8 @@
   --accent-deep: #3fa568;
   --money: #a8e05f;
   --cta: linear-gradient(100deg, #1d7a45, #4aa852 60%, #8cbf3f);
+  --chart-on-time: #2fa77f;
+  --chart-late: #e0702e;
 }
 [data-theme='classic-2004'] {
   --land: #12100c;
@@ -62,6 +67,8 @@
   --money: #7fc46b;
   --cta: linear-gradient(100deg, #b86a12, #e2972b 60%, #f3c14f);
   --cta-ink: #1a1206;
+  --chart-on-time: #c2902a;
+  --chart-late: #c9412f;
 }
 
 /* ---------- Base ---------- */

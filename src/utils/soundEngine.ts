@@ -1,5 +1,5 @@
 /** Every effect is synthesized with the Web Audio API: no audio files. */
-export type Sound = 'click' | 'alert' | 'complete'
+export type Sound = 'click' | 'alert' | 'complete' | 'unlock'
 
 let ctx: AudioContext | null = null
 
@@ -26,7 +26,7 @@ function tone(
   osc.stop(start + duration + 0.02)
 }
 
-export function playSound(sound: Sound) {
+export function playSound(sound: Sound, delay = 0) {
   try {
     ctx ??= new AudioContext()
     if (ctx.state === 'suspended') void ctx.resume()
@@ -38,6 +38,10 @@ export function playSound(sound: Sound) {
         tone(ac, 'sine', 620, 930, i * 0.44, 0.22, 0.06)
         tone(ac, 'sine', 930, 620, i * 0.44 + 0.22, 0.22, 0.06)
       }
+    } else if (sound === 'unlock') {
+      const rise = [523.25, 659.25, 783.99, 1046.5]
+      rise.forEach((f, i) => tone(ac, 'triangle', f, f, delay + i * 0.09, i === 3 ? 0.9 : 0.2, 0.07))
+      tone(ac, 'sine', 2093, 2093, delay + 0.36, 0.7, 0.02)
     } else {
       const chord = [220, 277.18, 329.63, 440]
       chord.forEach((f, i) => tone(ac, 'sawtooth', f, f, i * 0.07, 1.5, 0.035))

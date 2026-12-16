@@ -23,5 +23,11 @@ export const formatDay = (time: number | string, lang: Lang) =>
     month: 'short',
   })
 
+export const formatDate = (time: number | string, lang: Lang) =>
+  new Date(time).toLocaleDateString(LOCALES[lang], { day: 'numeric', month: 'short', year: 'numeric' })
+
+export const formatShortDate = (time: number, lang: Lang) =>
+  new Date(time).toLocaleDateString(LOCALES[lang], { day: 'numeric', month: 'numeric' })
+
 export const formatWeekday = (time: number, lang: Lang) =>
   new Date(time).toLocaleDateString(LOCALES[lang], { weekday: 'short' }).replace('.', '')

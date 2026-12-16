@@ -125,6 +125,8 @@ export const pt: Dict = {
     removedLate: (title) => `Excluída: ${title}. A estrela continua.`,
     undo: 'Desfazer',
     added: (title) => `Criada: ${title}`,
+    unlocked: (name) => `Conquista liberada: ${name}`,
+    view: 'Ver',
     demoOff: 'De volta às suas missões',
   },
   missions: {
@@ -137,19 +139,45 @@ export const pt: Dict = {
     empty: 'Nenhuma missão aqui.',
     done: (when) => `Concluída ${when}`,
   },
-  soon: {
-    badge: 'Em breve',
-    achievementsTitle: 'Conquistas',
-    achievementsBody:
-      'Os troféus serão liberados pelo que você concluir de verdade. Estes são os três primeiros.',
-    trophies: [
-      ['Ficha limpa', 'Três dias sem estrela de procurado'],
-      ['Speedrunner', 'Três missões concluídas antes do meio-dia'],
-      ['Lenda da cidade', '$10,000 acumulados'],
-    ],
-    statsTitle: 'Estatísticas',
-    statsBody: 'Os gráficos virão do seu histórico de missões. Previsto para a próxima versão:',
-    stats: ['Missões concluídas e atrasadas por semana', 'Taxa de pontualidade', 'Missões por categoria'],
+  achievements: {
+    title: 'Conquistas',
+    count: (n, total) => `${n} de ${total} liberadas`,
+    unlockedOn: (date) => `Liberada em ${date}`,
+    progressOf: (name) => `Progresso: ${name}`,
+    items: {
+      clean: {
+        name: 'Ficha limpa',
+        how: 'Fique três dias seguidos sem estrela de procurado',
+        progress: (value, goal) => `${value} de ${goal} dias`,
+      },
+      speedrunner: {
+        name: 'Speedrunner',
+        how: 'Conclua três missões antes do meio-dia no mesmo dia',
+        progress: (value, goal) => `${value} de ${goal} nesta manhã`,
+      },
+      legend: {
+        name: 'Lenda da cidade',
+        how: 'Acumule $10,000',
+        progress: (value, goal) => `${value} de ${goal}`,
+      },
+    },
+  },
+  stats: {
+    title: 'Estatísticas',
+    empty: 'Ainda não há números.',
+    emptyHint: 'Conclua uma missão ou abra a demonstração para ver algumas semanas de jogo.',
+    rate: 'Taxa de pontualidade',
+    rateDetail: (onTime, total) =>
+      `${onTime} de ${total} ${total === 1 ? 'missão' : 'missões'} dentro do prazo`,
+    weekly: 'Missões por semana',
+    onTime: 'No prazo',
+    late: 'Atrasadas',
+    thisWeek: 'Esta semana',
+    week: 'Semana de',
+    weekOf: (date) => `Semana de ${date}`,
+    table: 'Mostrar em tabela',
+    weeklyNote: 'Uma missão atrasada conta na semana do prazo, mesmo se você concluiu depois.',
+    byCategory: 'Concluídas por categoria',
   },
   settings: {
     open: 'Configurações',

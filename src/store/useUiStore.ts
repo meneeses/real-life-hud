@@ -5,7 +5,7 @@ import type { CompletionResult } from '../utils/wantedEngine'
 export interface Toast {
   id: number
   text: string
-  tone: 'info' | 'alert'
+  tone: 'info' | 'alert' | 'trophy'
   action?: { label: string; run: () => void }
 }
 

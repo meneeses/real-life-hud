@@ -28,6 +28,7 @@ const player = (patch: Partial<PlayerState> = {}): PlayerState => ({
   xp: 0,
   residualHeat: 0,
   cleanSince: null,
+  starFreeSince: null,
   base: PHILADELPHIA,
   baseSource: 'manual',
   ...patch,

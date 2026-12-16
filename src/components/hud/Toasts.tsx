@@ -1,4 +1,4 @@
-import { Star } from 'lucide-react'
+import { Star, Trophy } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect } from 'react'
 import { useT } from '../../i18n/useT'
@@ -36,6 +36,9 @@ function ToastItem({ toast }: { toast: Toast }) {
     >
       {toast.tone === 'alert' && (
         <Star size={17} className="star-on shrink-0" strokeWidth={0} aria-hidden />
+      )}
+      {toast.tone === 'trophy' && (
+        <Trophy size={17} className="shrink-0 text-accent" aria-hidden />
       )}
       <span className="min-w-0 break-words">{toast.text}</span>
       {toast.action && (

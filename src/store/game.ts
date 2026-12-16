@@ -12,8 +12,8 @@ import { useUiStore } from './useUiStore'
 const ui = () => useUiStore.getState()
 const hud = () => useHudStore.getState()
 
-export function sound(name: Sound) {
-  if (useSettings.getState().sound) playSound(name)
+export function sound(name: Sound, delay = 0) {
+  if (useSettings.getState().sound) playSound(name, delay)
 }
 
 export function selectMission(id: string | null) {
@@ -49,6 +49,7 @@ export function finishMission(id: string) {
     selectedId: null,
     selectedPlaceId: at.type === 'place' ? at.placeId : null,
   })
+  runTick()
 }
 
 export function removeMission(id: string) {
@@ -64,10 +65,22 @@ export function removeMission(id: string) {
 }
 
 export function runTick() {
-  const late = hud().tickOverdue()
-  if (!late.length) return
-  sound('alert')
-  for (const m of late) ui().toast({ tone: 'alert', text: getT().toast.overdue(m.title) })
+  const t = getT()
+  const { late, unlocked } = hud().tick()
+  if (late.length) sound('alert')
+  for (const m of late) ui().toast({ tone: 'alert', text: t.toast.overdue(m.title) })
+  // Let the "mission passed" chord or the siren ring out first.
+  if (unlocked.length) sound('unlock', ui().celebration || late.length ? 1.1 : 0)
+  for (const id of unlocked) {
+    ui().toast({
+      tone: 'trophy',
+      text: t.toast.unlocked(t.achievements.items[id].name),
+      action: {
+        label: t.toast.view,
+        run: () => ui().set({ view: 'achievements', hudHidden: false }),
+      },
+    })
+  }
 }
 
 export function setBase(base: LngLat, source: BaseSource) {
@@ -89,8 +102,8 @@ const closeEverything = {
 
 export function enterDemo() {
   if (!realData) {
-    const { missions, player, places } = hud()
-    realData = { missions, player, places }
+    const { missions, player, places, achievements } = hud()
+    realData = { missions, player, places, achievements }
   }
   pauseWrites(true)
   const start = demoStart()

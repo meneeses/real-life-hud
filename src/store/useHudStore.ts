@@ -1,6 +1,17 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
-import type { BaseSource, LngLat, Mission, MissionDraft, Place, PlaceDraft, PlayerState } from '../types/hud'
+import type {
+  AchievementId,
+  Achievements,
+  BaseSource,
+  LngLat,
+  Mission,
+  MissionDraft,
+  Place,
+  PlaceDraft,
+  PlayerState,
+} from '../types/hud'
+import { trackStarFree, unlock } from '../utils/achievements'
 import { freeSlot } from '../utils/baseOrbit'
 import { now } from '../utils/clock'
 import { cityFromTimeZone } from '../utils/location'
@@ -12,6 +23,7 @@ export interface HudData {
   missions: Mission[]
   player: PlayerState
   places: Place[]
+  achievements: Achievements
 }
 
 export interface DeletedPlace {
@@ -26,8 +38,8 @@ interface HudStore extends HudData {
   deleteMission: (id: string) => Mission | null
   /** Undoes a deletion, including the heat it left behind. */
   restoreMission: (mission: Mission) => void
-  /** Returns the missions that just became overdue. */
-  tickOverdue: () => Mission[]
+  /** Catches up with the clock. Returns what just became overdue and what was just unlocked. */
+  tick: () => { late: Mission[]; unlocked: AchievementId[] }
   setBase: (base: LngLat, source: BaseSource) => void
   addPlace: (draft: PlaceDraft) => Place
   updatePlace: (id: string, draft: PlaceDraft) => void
@@ -44,9 +56,23 @@ const newPlayer = (): PlayerState => ({
   xp: 0,
   residualHeat: 0,
   cleanSince: null,
+  starFreeSince: null,
   base: cityFromTimeZone(),
   baseSource: 'timezone',
 })
+
+/** Brings data saved by older versions up to date. */
+export function migrateHud(saved: unknown, version: number): HudData {
+  let data = saved as HudData
+  // v2: achievements. Past star-free days were never recorded, so that count starts at the next
+  // tick; the other two are worked out from the mission history.
+  if (version < 2) {
+    data = { ...data, player: { ...data.player, starFreeSince: null }, achievements: {} }
+  }
+  // v3: places.
+  if (version < 3) data = { ...data, places: [] }
+  return data
+}
 
 export const useHudStore = create<HudStore>()(
   persist(
@@ -54,6 +80,7 @@ export const useHudStore = create<HudStore>()(
       missions: [],
       player: newPlayer(),
       places: [],
+      achievements: {},
 
       addMission: (draft) => {
         const { missions } = get()
@@ -113,13 +140,26 @@ export const useHudStore = create<HudStore>()(
           }
         }),
 
-      tickOverdue: () => {
+      tick: () => {
         const state = get()
-        const next = tick(state.missions, state.player, now())
-        if (next.missions !== state.missions || next.player !== state.player) {
-          set({ missions: next.missions, player: next.player })
+        const time = now()
+        const next = tick(state.missions, state.player, time)
+        const { starFreeSince, cleanRecordAt } = trackStarFree(state.player, next, time)
+        const player =
+          starFreeSince === next.player.starFreeSince
+            ? next.player
+            : { ...next.player, starFreeSince }
+        const { achievements, unlocked } = unlock(
+          state.achievements,
+          next.missions,
+          player.cash,
+          cleanRecordAt,
+          time,
+        )
+        if (next.missions !== state.missions || player !== state.player || unlocked.length) {
+          set({ missions: next.missions, player, achievements })
         }
-        return next.newlyOverdue
+        return { late: next.newlyOverdue, unlocked }
       },
 
       setBase: (base, baseSource) =>
@@ -154,9 +194,15 @@ export const useHudStore = create<HudStore>()(
     }),
     {
       name: HUD_STORAGE_KEY,
-      version: 1,
+      version: 3,
+      migrate: (saved, version) => migrateHud(saved, version) as HudStore,
       storage: createJSONStorage(() => hudStorage),
-      partialize: ({ missions, player, places }) => ({ missions, player, places }),
+      partialize: ({ missions, player, places, achievements }) => ({
+        missions,
+        player,
+        places,
+        achievements,
+      }),
     },
   ),
 )

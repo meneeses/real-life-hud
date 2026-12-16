@@ -8,6 +8,14 @@ Your to-do list as an open-world game. Tasks are missions on a real, dark city m
 |---|---|---|---|
 | ![The globe with country names](docs/screenshots/globe.png) | ![Celebration overlay](docs/screenshots/passed.png) | ![Amber skin](docs/screenshots/classic.png) | ![Phone layout](docs/screenshots/phone.png) |
 
+| A place and its missions | Missions by place |
+|---|---|
+| ![The gym selected on the map, with its missions listed](docs/screenshots/place.png) | ![Missions grouped under home and gym](docs/screenshots/missions.png) |
+
+| Achievements | Stats |
+|---|---|
+| ![One achievement unlocked, two in progress](docs/screenshots/achievements.png) | ![On-time rate and missions by week](docs/screenshots/stats.png) |
+
 ## Try it
 
 ```bash
@@ -36,23 +44,27 @@ Open `http://localhost:5173/?demo` for a full day of sample missions. The demo h
 - The same map from street level to a globe, with countries, cities and neighborhoods named in your language
 - English and Portuguese, three skins, and sound effects synthesized in the browser
 - Desktop, tablet and phone layouts, keyboard access and reduced motion
-
-Achievements and stats are previews for now.
+- Three achievements with progress, an unlock date, a toast and a sound
+- Stats drawn from your mission history: on time and late by week, on-time rate, and missions by category
 
 ## Rules worth knowing
 
 - **Deleting an overdue mission doesn't clear its star.** It stays as residual heat, which goes away after a full day with nothing overdue, or by finishing a mission that carries the −1 star bonus.
+- **Clean record** takes three full days without a star, counted from your first mission. A deadline missed while the app was closed breaks the count at that deadline.
+- **Speedrunner** takes three missions finished before noon on one day, in your local time. **City legend** takes $10,000 earned. Achievements are never taken back.
+- **In the stats, each mission counts once.** A late mission belongs to the week of its deadline, even if you finished it later. A mission you reschedule is judged by its new deadline, and a deleted one leaves the numbers.
+- **Deleting a place keeps its missions.** They stay on the map at the same spot.
 - **The radar's bars:** green is your streak of days with a finished mission, out of seven. Blue is your shield, which drops with every star.
 
 ## How it's built
 
 React 19, TypeScript, Vite, Tailwind CSS 4, MapLibre GL, Zustand and Motion. There is no backend.
 
-- **Rules are pure functions.** [`wantedEngine.ts`](src/utils/wantedEngine.ts) and [`radarMath.ts`](src/utils/radarMath.ts) know nothing about React, so they are tested directly.
+- **Rules are pure functions.** [`wantedEngine.ts`](src/utils/wantedEngine.ts), [`achievements.ts`](src/utils/achievements.ts), [`stats.ts`](src/utils/stats.ts) and [`radarMath.ts`](src/utils/radarMath.ts) know nothing about React, so they are tested directly.
 - **One clock.** Everything reads time from [`clock.ts`](src/utils/clock.ts), which is how the demo can skip ahead 30 minutes.
 - **Markers can't drift.** MapLibre positions a wrapper element, and React renders the blip inside it through a portal. Styling never touches the wrapper ([`MapMarker.tsx`](src/components/map/MapMarker.tsx)).
 - **Missions without an address never overlap.** Each takes a slot on a golden-angle spiral around the base ([`baseOrbit.ts`](src/utils/baseOrbit.ts)).
-- **Storage is one file.** [`storage.ts`](src/store/storage.ts) wraps `localStorage` and can be swapped for a cloud backend.
+- **Storage is one file.** [`storage.ts`](src/store/storage.ts) wraps `localStorage` and can be swapped for a cloud backend. Saved data carries a version, and [`useHudStore.ts`](src/store/useHudStore.ts) migrates older ones.
 
 ```bash
 npm test          # rules
