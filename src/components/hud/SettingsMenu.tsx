@@ -72,7 +72,7 @@ export function SettingsMenu() {
       </div>
 
       {open && (
-        <div className="absolute top-full right-0 z-30 mt-2 w-64 rounded-xl border border-line bg-solid p-3 shadow-2xl lg:right-auto lg:left-0">
+        <div className="popover absolute top-full right-0 z-30 mt-2 w-64 rounded-xl border border-line bg-solid p-3 shadow-2xl lg:right-auto lg:left-0">
           <fieldset>
             <legend className="mb-1 px-2 text-[13px] text-soft">{t.settings.skin}</legend>
             {THEME_IDS.map((id) => (

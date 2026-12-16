@@ -29,7 +29,7 @@
   --accent-deep: #3a9fd9;
   --money: #43c873;
   --alert: #ff8f4a;
-  --cta: linear-gradient(100deg, #bd3fd3, #ee5a7b 52%, #f97a30);
+  --cta: linear-gradient(100deg, #b83acf, #e54f72 52%, #f06d25);
   --cta-ink: #fff;
   --star-a: #ff5a5f;
   --star-b: #6c8bff;
@@ -324,6 +324,6 @@ dialog::backdrop {
 .hud-layer {
   pointer-events: none;
 }
-.hud-layer :is(.glass, .panel, .xp-bar, a) {
+.hud-layer :is(.glass, .panel, .popover, .xp-bar, a) {
   pointer-events: auto;
 }

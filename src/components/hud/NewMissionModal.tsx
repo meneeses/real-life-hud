@@ -1,5 +1,5 @@
 import { Home, MapPin } from 'lucide-react'
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { CategoryIcon } from '../CategoryIcon'
 import { CATEGORIES, CATEGORY_IDS, REWARDS, type RewardSize } from '../../config/categories'
 import { useT } from '../../i18n/useT'
@@ -24,7 +24,12 @@ export function NewMissionModal({ editor }: { editor: Editor }) {
   const [submitted, setSubmitted] = useState(false)
   const patch = (p: Partial<MissionDraft>) => setDraft((d) => ({ ...d, ...p }))
 
-  useEffect(() => dialog.current?.showModal(), [])
+  // Closing before the element leaves the page gives focus back to where it was.
+  useLayoutEffect(() => {
+    const el = dialog.current!
+    el.showModal()
+    return () => el.close()
+  }, [])
 
   const titleError = submitted && !draft.title.trim()
   const dueError = submitted && !due
@@ -83,7 +88,6 @@ export function NewMissionModal({ editor }: { editor: Editor }) {
         <label className="block">
           <span className="mb-1.5 block font-medium">{t.form.title}</span>
           <input
-            autoFocus
             className="field"
             maxLength={80}
             value={draft.title}

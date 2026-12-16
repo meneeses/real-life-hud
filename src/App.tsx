@@ -135,7 +135,7 @@ export default function App() {
           </div>
 
           {demo && !picking && (
-            <div className="absolute top-[158px] left-3 lg:top-auto lg:bottom-9 lg:left-1/2 lg:-translate-x-1/2">
+            <div className={`absolute top-[72px] left-3 lg:top-auto lg:bottom-9 ${onMap ? 'lg:left-1/2 lg:-translate-x-1/2' : 'lg:right-7 lg:left-auto'}`}>
               <DemoControls />
             </div>
           )}

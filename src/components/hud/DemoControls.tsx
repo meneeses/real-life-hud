@@ -9,16 +9,16 @@ export function DemoControls() {
   return (
     <div role="group" aria-label={t.demo.label} className="glass flex items-center rounded-lg p-1">
       <button type="button" className={btn} onClick={() => advanceDemo(30)} title={t.demo.advanceLabel}>
-        <FastForward size={15} aria-hidden /> {t.demo.advance}
+        <FastForward size={15} aria-hidden /> <span className="max-sm:sr-only">{t.demo.advance}</span>
       </button>
-      <button type="button" className={btn} onClick={forceOverdue}>
-        <Siren size={15} aria-hidden /> {t.demo.late}
+      <button type="button" className={btn} onClick={forceOverdue} title={t.demo.late}>
+        <Siren size={15} aria-hidden /> <span className="max-sm:sr-only">{t.demo.late}</span>
       </button>
       <button type="button" className={btn} onClick={enterDemo} aria-label={t.demo.reset} title={t.demo.reset}>
         <RotateCcw size={15} aria-hidden />
       </button>
-      <button type="button" className={btn} onClick={exitDemo}>
-        <X size={15} aria-hidden /> {t.demo.exit}
+      <button type="button" className={btn} onClick={exitDemo} title={t.demo.exit}>
+        <X size={15} aria-hidden /> <span className="max-sm:sr-only">{t.demo.exit}</span>
       </button>
     </div>
   )

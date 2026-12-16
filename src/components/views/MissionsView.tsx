@@ -83,7 +83,7 @@ function MissionItem({ mission: m }: { mission: Mission }) {
   const { color } = CATEGORIES[m.category]
   const done = m.status === 'completed'
   const when = (iso: string) => `${formatDay(iso, lang)}, ${formatTime(iso)}`
-  const row = 'flex min-h-[58px] w-full items-center gap-3 rounded-md px-2 text-left'
+  const row = 'flex min-h-[58px] w-full items-center gap-3 rounded-md px-2 py-2 text-left'
   const content = (
     <>
       <span
@@ -94,11 +94,11 @@ function MissionItem({ mission: m }: { mission: Mission }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">{m.title}</span>
-        <span className="block text-[13px] text-soft">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-soft">
           {done ? t.missions.done(when(m.completedAt!)) : when(m.dueAt)}
+          {m.status === 'overdue' && <OverdueBadge impact={m.wantedImpact} />}
         </span>
       </span>
-      {m.status === 'overdue' && <OverdueBadge impact={m.wantedImpact} />}
       <span className={`w-14 text-right font-medium tabular-nums ${done ? 'text-soft' : 'text-money'}`}>
         {formatCash(m.rewardCash)}
       </span>

@@ -67,7 +67,7 @@ export default function MinimapRadar() {
     <section className="glass rounded-xl p-2" aria-label={t.minimap.label}>
       <div className="relative" style={{ width: W, height: H }}>
         <div className="map-fallback absolute inset-0 overflow-hidden rounded-md">
-          <div ref={container} style={{ position: 'absolute', inset: 0, filter: 'brightness(1.5)' }} />
+          <div ref={container} inert style={{ position: 'absolute', inset: 0, filter: 'brightness(1.5)' }} />
         </div>
         <PlayerArrow
           size={25}

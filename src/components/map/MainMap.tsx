@@ -69,7 +69,9 @@ export default function MainMap() {
     }
     instance.touchZoomRotate.disableRotation()
     instance.keyboard.disableRotation()
-    instance.on('idle', () => {
+    // `load` and `idle` also fire when every request failed; a tile proves the map works.
+    instance.on('sourcedata', (e) => {
+      if (loaded || !e.tile) return
       loaded = true
       setFailed(false)
     })
@@ -81,9 +83,12 @@ export default function MainMap() {
       if (useUiStore.getState().picking) handlePick({ lng, lat })
       else openEditor({ type: 'geo', lng, lat })
     })
+    // oxlint-disable-next-line react/set-state-in-effect -- the map can only exist after mount
     setMap(instance)
     return () => instance.remove()
   }, [])
+
+  useEffect(() => map?.getCanvas().setAttribute('aria-label', t.map.label), [map, t])
 
   const styledTheme = useRef(theme)
   useEffect(() => {
@@ -120,8 +125,6 @@ export default function MainMap() {
         className="main-map map-fallback"
         style={{ position: 'absolute', inset: 0 }}
         data-picking={picking !== null}
-        role="region"
-        aria-label={t.map.label}
       />
       <div className="vignette absolute inset-0" />
       {map && (
