@@ -70,12 +70,12 @@ test('the overlay closes by itself', async ({ page }) => {
 
 test('blips stay anchored through selection and zoom', async ({ page }) => {
   await page.goto('/?demo')
-  await blip(page, 'Gym workout').click()
-  await expect(card(page)).toContainText('Gym workout')
-  await expect(list(page).getByRole('button', { name: /Gym workout/ })).toHaveAttribute('aria-pressed', 'true')
+  await blip(page, 'Read 20 pages').click()
+  await expect(card(page)).toContainText('Read 20 pages')
+  await expect(list(page).getByRole('button', { name: /Read 20 pages/ })).toHaveAttribute('aria-pressed', 'true')
   await page.waitForTimeout(1400)
   const distance = async () => {
-    const a = await center(page, 'Gym workout')
+    const a = await center(page, 'Finish the prototype')
     const b = await center(page, 'Read 20 pages')
     return Math.hypot(a.x - b.x, a.y - b.y)
   }
@@ -205,14 +205,53 @@ test('flies out to the globe and back to the base', async ({ page }) => {
   await page.goto('/?demo')
   await expect(page).toHaveTitle('Real Life HUD')
   await expect(page.locator('.main-map')).toHaveAttribute('data-ready', 'true')
-  await expect(blip(page, 'Gym workout')).toBeVisible()
+  await expect(blip(page, 'Read 20 pages')).toBeVisible()
   await page.getByRole('button', { name: 'See the globe' }).click()
   await expect(page.locator('.main-map')).toHaveAttribute('data-far', 'true')
-  await expect(blip(page, 'Gym workout')).toBeHidden()
+  await expect(blip(page, 'Read 20 pages')).toBeHidden()
   await page.waitForTimeout(2600)
   await page.getByRole('button', { name: 'Back to my base' }).click()
   await expect(page.getByRole('button', { name: 'See the globe' })).toBeVisible()
-  await expect(blip(page, 'Gym workout')).toBeVisible()
+  await expect(blip(page, 'Read 20 pages')).toBeVisible()
   await page.getByRole('button', { name: 'Mudar para português' }).click()
   await expect(page).toHaveTitle('HUD da Vida Real')
+})
+
+test('a place holds its missions, on the map and in the Missions tab', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('.maplibregl-canvas').first()).toBeVisible()
+  await page.getByRole('button', { name: 'Add a place' }).click()
+  await page.mouse.click(760, 330)
+  await page.getByRole('radio', { name: 'Gym' }).check({ force: true })
+  await page.getByRole('button', { name: 'Save place' }).click()
+
+  const marker = page.getByRole('button', { name: /^Place: Gym/ })
+  const placeCard = page.getByRole('region', { name: 'Gym' })
+  await expect(placeCard).toContainText('Nothing to do here')
+  for (const title of ['Leg day', 'Renew the plan']) {
+    await placeCard.getByRole('button', { name: 'New mission here' }).click()
+    await page.getByLabel('What needs doing?').fill(title)
+    await page.getByRole('button', { name: 'Add mission' }).click()
+    await marker.click()
+  }
+  await expect(marker).toHaveAccessibleName('Place: Gym, 2 open')
+  await expect(page.getByRole('button', { name: 'Mission: Leg day' })).toHaveCount(0)
+
+  // Finishing one goes back to what is left at the place.
+  await placeCard.getByRole('button', { name: /Leg day/ }).click()
+  await page.getByRole('button', { name: 'Mission passed' }).click()
+  await page.keyboard.press('Escape')
+  await expect(placeCard).toContainText('1 open, 1 done')
+
+  await page.reload()
+  await page.getByRole('button', { name: 'Missions', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'Gym' })).toContainText('Renew the plan')
+
+  // Deleting the place keeps its mission, and undo puts it back.
+  await page.getByRole('button', { name: 'Show Gym on the map' }).click()
+  await page.getByRole('button', { name: 'Delete place' }).click()
+  await expect(marker).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Mission: Renew the plan' })).toBeVisible()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(marker).toHaveAccessibleName('Place: Gym, 1 open')
 })

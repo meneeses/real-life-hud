@@ -1,12 +1,14 @@
-import { Home, MapPin } from 'lucide-react'
+import { Crosshair, MapPin } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { CategoryIcon } from '../CategoryIcon'
 import { CATEGORIES, CATEGORY_IDS, REWARDS, type RewardSize } from '../../config/categories'
+import { PLACE_KINDS } from '../../config/places'
 import { useT } from '../../i18n/useT'
 import { runTick, sound } from '../../store/game'
 import { useHudStore } from '../../store/useHudStore'
 import { useUiStore, type Editor } from '../../store/useUiStore'
 import type { MissionDraft } from '../../types/hud'
+import { PlaceIcon } from '../PlaceIcon'
 
 /** ISO timestamp to the value of a datetime-local input, in local time. */
 function toInput(iso: string) {
@@ -18,6 +20,7 @@ const SIZES = Object.keys(REWARDS) as RewardSize[]
 
 export function NewMissionModal({ editor }: { editor: Editor }) {
   const t = useT()
+  const places = useHudStore((s) => s.places)
   const dialog = useRef<HTMLDialogElement>(null)
   const [draft, setDraft] = useState(editor.draft)
   const [due, setDue] = useState(() => toInput(editor.draft.dueAt))
@@ -187,9 +190,24 @@ export function NewMissionModal({ editor }: { editor: Editor }) {
                 checked={draft.location.type === 'base'}
                 onChange={() => patch({ location: { type: 'base' } })}
               />
-              <Home size={16} aria-hidden />
+              <Crosshair size={16} aria-hidden />
               {t.form.atBase}
             </label>
+            {places.map((place) => (
+              <label key={place.id} className={chip}>
+                <input
+                  type="radio"
+                  name="place"
+                  className="sr-only"
+                  checked={draft.location.type === 'place' && draft.location.placeId === place.id}
+                  onChange={() => patch({ location: { type: 'place', placeId: place.id } })}
+                />
+                <span className="shrink-0" style={{ color: PLACE_KINDS[place.kind].color }}>
+                  <PlaceIcon kind={place.kind} size={16} />
+                </span>
+                <span className="truncate">{place.name}</span>
+              </label>
+            ))}
             <button
               type="button"
               aria-pressed={draft.location.type === 'geo'}
@@ -213,7 +231,7 @@ export function NewMissionModal({ editor }: { editor: Editor }) {
           />
         </label>
 
-        <div className="flex gap-2">
+        <div className="sticky bottom-0 -mx-5 -mb-5 flex gap-2 bg-solid px-5 pt-3 pb-5">
           <button
             type="button"
             onClick={close}

@@ -1,15 +1,20 @@
 import { Navigation, Pencil, Star, Trash2, X } from 'lucide-react'
 import { CATEGORIES } from '../../config/categories'
+import { PLACE_KINDS } from '../../config/places'
 import { formatCash, useT } from '../../i18n/useT'
 import { editMission } from '../../store/editor'
-import { finishMission, removeMission, selectMission } from '../../store/game'
+import { finishMission, removeMission, selectMission, selectPlace } from '../../store/game'
 import { useHudStore } from '../../store/useHudStore'
 import type { Mission } from '../../types/hud'
 import { starsIfCompleted } from '../../utils/wantedEngine'
+import { PlaceIcon } from '../PlaceIcon'
 
 export function MissionDetailCard({ mission: m }: { mission: Mission }) {
   const t = useT()
-  const { missions, player } = useHudStore()
+  const { missions, player, places } = useHudStore()
+  const at = m.location
+  const place = at.type === 'place' ? places.find((p) => p.id === at.placeId) : undefined
+  const route = at.type === 'geo' ? at : place?.location
   const stars = starsIfCompleted(m, missions, player)
   return (
     <section className="panel rounded-xl px-5 pt-[14px] pb-5" aria-labelledby="mission-title">
@@ -20,10 +25,10 @@ export function MissionDetailCard({ mission: m }: { mission: Mission }) {
           <span style={{ color: CATEGORIES[m.category].color }}>{t.categories[m.category]}</span>
         </p>
         <div className="-mr-2 flex">
-          {m.location.type === 'geo' && (
+          {route && (
             <a
               className="icon-btn"
-              href={`https://www.google.com/maps/dir/?api=1&destination=${m.location.lat},${m.location.lng}`}
+              href={`https://www.google.com/maps/dir/?api=1&destination=${route.lat},${route.lng}`}
               target="_blank"
               rel="noreferrer"
               aria-label={t.detail.route}
@@ -46,6 +51,17 @@ export function MissionDetailCard({ mission: m }: { mission: Mission }) {
       <h2 id="mission-title" className="line-clamp-2 text-[22px] leading-tight font-semibold tracking-[-0.01em] break-words">
         {m.title}
       </h2>
+      {place && (
+        <button
+          type="button"
+          onClick={() => selectPlace(place.id)}
+          className="mt-1 flex max-w-full items-center gap-1.5 text-[14px] underline-offset-4 hover:underline"
+          style={{ color: PLACE_KINDS[place.kind].color }}
+        >
+          <PlaceIcon kind={place.kind} size={15} />
+          <span className="truncate">{place.name}</span>
+        </button>
+      )}
       {m.notes && <p className="mt-1.5 max-h-24 overflow-y-auto leading-snug break-words whitespace-pre-line text-soft">{m.notes}</p>}
       <p className="mt-[11px] flex min-h-[39px] items-center gap-1.5 rounded-[7px] border border-line bg-inset px-3 text-[14px] text-soft">
         {t.detail.reward}

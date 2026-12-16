@@ -12,9 +12,11 @@ import { useUiStore } from '../../store/useUiStore'
 import type { Lang, LngLat, ThemeId } from '../../types/hud'
 import { missionPosition } from '../../utils/baseOrbit'
 import { endOfDay, useNow } from '../../utils/clock'
+import { openAt } from '../../utils/places'
 import { MapMarker } from './MapMarker'
 import { MapControls } from './MapControls'
 import { MissionMarker } from './MissionMarker'
+import { PlaceMarker } from './PlaceMarker'
 import { PlayerArrow } from './PlayerArrow'
 
 const isDesktop = () => window.matchMedia('(min-width: 1024px)').matches
@@ -45,10 +47,15 @@ function showGlobe(map: MapLibre) {
 }
 
 function handlePick({ lng, lat }: LngLat) {
-  const { picking, editor, set } = useUiStore.getState()
+  const { picking, editor, placeEditor, set } = useUiStore.getState()
   if (picking === 'base') {
     set({ picking: null })
     setBase({ lng, lat }, 'manual')
+  } else if (picking === 'place' && placeEditor) {
+    set({
+      picking: null,
+      placeEditor: { ...placeEditor, draft: { ...placeEditor.draft, location: { lng, lat } } },
+    })
   } else if (picking === 'mission' && editor) {
     set({
       picking: null,
@@ -66,15 +73,21 @@ export default function MainMap() {
   const far = useUiStore((s) => s.farView)
 
   const missions = useHudStore((s) => s.missions)
+  const places = useHudStore((s) => s.places)
   const base = useHudStore((s) => s.player.base)
   const theme = useSettings((s) => s.theme)
   const lang = useSettings((s) => s.lang)
   const selectedId = useUiStore((s) => s.selectedId)
+  const selectedPlaceId = useUiStore((s) => s.selectedPlaceId)
   const focusNonce = useUiStore((s) => s.focusNonce)
   const picking = useUiStore((s) => s.picking)
   const demo = useUiStore((s) => s.demo)
   const onMap = useUiStore((s) => s.view === 'map')
-  const draftLocation = useUiStore((s) => s.editor?.draft.location)
+  const pin = useUiStore((s) => {
+    if (s.picking === 'place') return s.placeEditor?.draft.location
+    const at = s.editor?.draft.location
+    return s.picking === 'mission' && at?.type === 'geo' ? at : undefined
+  })
   const today = endOfDay(useNow(30_000))
 
   useEffect(() => {
@@ -147,11 +160,15 @@ export default function MainMap() {
 
   useEffect(() => {
     if (!map || focusNonce === 0) return
-    const { missions, player } = useHudStore.getState()
-    const target = missions.find((m) => m.id === useUiStore.getState().selectedId)
-    if (!target) return
+    const { missions, player, places } = useHudStore.getState()
+    const { selectedId, selectedPlaceId } = useUiStore.getState()
+    const mission = missions.find((m) => m.id === selectedId)
+    const center = mission
+      ? missionPosition(mission, player.base, places)
+      : places.find((p) => p.id === selectedPlaceId)?.location
+    if (!center) return
     map.flyTo({
-      center: missionPosition(target, player.base),
+      center,
       zoom: Math.max(map.getZoom(), MAP_ZOOM),
       offset: isDesktop() ? [0, 0] : [0, -map.getContainer().clientHeight * 0.14],
       duration: reducedMotion() ? 0 : 1100,
@@ -178,20 +195,33 @@ export default function MainMap() {
             </div>
           </MapMarker>
           {missions
-            .filter((m) => m.status !== 'completed')
+            .filter((m) => m.status !== 'completed' && m.location.type !== 'place')
             .map((m) => (
               <MissionMarker
                 key={m.id}
                 map={map}
                 mission={m}
-                position={missionPosition(m, base)}
-                nearBase={isNear(missionPosition(m, base), base)}
+                position={missionPosition(m, base, places)}
+                nearBase={isNear(missionPosition(m, base, places), base)}
                 selected={m.id === selectedId}
                 later={Date.parse(m.dueAt) > today}
               />
             ))}
-          {picking === 'mission' && draftLocation?.type === 'geo' && (
-            <MapMarker map={map} position={draftLocation} zIndex={5}>
+          {places.map((place) => {
+            const open = openAt(missions, place.id)
+            return (
+              <PlaceMarker
+                key={place.id}
+                map={map}
+                place={place}
+                missions={open}
+                nearBase={isNear(place.location, base)}
+                selected={place.id === selectedPlaceId || open.some((m) => m.id === selectedId)}
+              />
+            )
+          })}
+          {pin && (
+            <MapMarker map={map} position={pin} zIndex={5}>
               <div className="pointer-events-none size-5 rounded-full border-[3px] border-white bg-accent" />
             </MapMarker>
           )}

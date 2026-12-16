@@ -1,15 +1,22 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
-import type { BaseSource, LngLat, Mission, MissionDraft, PlayerState } from '../types/hud'
+import type { BaseSource, LngLat, Mission, MissionDraft, Place, PlaceDraft, PlayerState } from '../types/hud'
 import { freeSlot } from '../utils/baseOrbit'
 import { now } from '../utils/clock'
 import { cityFromTimeZone } from '../utils/location'
+import { isAt, releaseMissions } from '../utils/places'
 import { complete, remove, tick, type CompletionResult } from '../utils/wantedEngine'
 import { hudStorage } from './storage'
 
 export interface HudData {
   missions: Mission[]
   player: PlayerState
+  places: Place[]
+}
+
+export interface DeletedPlace {
+  place: Place
+  missionIds: string[]
 }
 
 interface HudStore extends HudData {
@@ -22,7 +29,12 @@ interface HudStore extends HudData {
   /** Returns the missions that just became overdue. */
   tickOverdue: () => Mission[]
   setBase: (base: LngLat, source: BaseSource) => void
-  replaceAll: (data: HudData) => void
+  addPlace: (draft: PlaceDraft) => Place
+  updatePlace: (id: string, draft: PlaceDraft) => void
+  /** Keeps the place's missions as loose points; returns what `restorePlace` needs. */
+  deletePlace: (id: string) => DeletedPlace | null
+  restorePlace: (deleted: DeletedPlace) => void
+  replaceAll: (data: Partial<HudData>) => void
 }
 
 export const HUD_STORAGE_KEY = 'hud-da-vida-real'
@@ -41,6 +53,7 @@ export const useHudStore = create<HudStore>()(
     (set, get) => ({
       missions: [],
       player: newPlayer(),
+      places: [],
 
       addMission: (draft) => {
         const { missions } = get()
@@ -51,9 +64,9 @@ export const useHudStore = create<HudStore>()(
           status: 'active',
           createdAt: new Date(now()).toISOString(),
           location:
-            draft.location.type === 'geo'
-              ? draft.location
-              : { type: 'base', slot: freeSlot(missions) },
+            draft.location.type === 'base'
+              ? { type: 'base', slot: freeSlot(missions) }
+              : draft.location,
         }
         set({ missions: [...missions, mission] })
         return mission
@@ -64,7 +77,7 @@ export const useHudStore = create<HudStore>()(
           missions: missions.map((m) => {
             if (m.id !== id) return m
             const location =
-              draft.location.type === 'geo'
+              draft.location.type !== 'base'
                 ? draft.location
                 : m.location.type === 'base'
                   ? m.location
@@ -112,13 +125,38 @@ export const useHudStore = create<HudStore>()(
       setBase: (base, baseSource) =>
         set(({ player }) => ({ player: { ...player, base, baseSource } })),
 
-      replaceAll: ({ missions, player }) => set({ missions, player }),
+      addPlace: (draft) => {
+        const place = { ...draft, id: crypto.randomUUID() }
+        set(({ places }) => ({ places: [...places, place] }))
+        return place
+      },
+
+      updatePlace: (id, draft) =>
+        set(({ places }) => ({ places: places.map((p) => (p.id === id ? { ...draft, id } : p)) })),
+
+      deletePlace: (id) => {
+        const { missions, places } = get()
+        const place = places.find((p) => p.id === id)
+        if (!place) return null
+        set({ places: places.filter((p) => p !== place), missions: releaseMissions(missions, place) })
+        return { place, missionIds: missions.filter(isAt(id)).map((m) => m.id) }
+      },
+
+      restorePlace: ({ place, missionIds }) =>
+        set(({ missions, places }) => ({
+          places: [...places, place],
+          missions: missions.map((m) =>
+            missionIds.includes(m.id) ? { ...m, location: { type: 'place', placeId: place.id } } : m,
+          ),
+        })),
+
+      replaceAll: (data) => set(data),
     }),
     {
       name: HUD_STORAGE_KEY,
       version: 1,
       storage: createJSONStorage(() => hudStorage),
-      partialize: ({ missions, player }) => ({ missions, player }),
+      partialize: ({ missions, player, places }) => ({ missions, player, places }),
     },
   ),
 )

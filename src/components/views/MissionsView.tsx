@@ -1,11 +1,16 @@
-import { useState, type CSSProperties } from 'react'
+import { Crosshair, Map as MapIcon, MapPin, MapPinPlus, Plus } from 'lucide-react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { CategoryIcon } from '../CategoryIcon'
 import { CATEGORIES, CATEGORY_IDS } from '../../config/categories'
+import { PLACE_KINDS } from '../../config/places'
 import { formatCash, formatDay, formatTime, useT } from '../../i18n/useT'
-import { selectMission } from '../../store/game'
+import { newMissionAt, startNewPlace } from '../../store/editor'
+import { selectMission, selectPlace } from '../../store/game'
 import { useHudStore } from '../../store/useHudStore'
 import { useSettings } from '../../store/useSettings'
-import type { Mission, MissionCategory } from '../../types/hud'
+import type { Mission, MissionCategory, Place } from '../../types/hud'
+import { groupByPlace } from '../../utils/places'
+import { PlaceIcon } from '../PlaceIcon'
 import { NewMissionButton, OverdueBadge } from '../hud/MissionSidebar'
 import { ViewPanel } from './ViewPanel'
 
@@ -16,6 +21,8 @@ const FILTERS = {
   all: () => true,
 }
 type Filter = keyof typeof FILTERS
+const GROUPINGS = ['place', 'category', 'deadline'] as const
+type Grouping = (typeof GROUPINGS)[number]
 
 /** Open missions by deadline, then finished ones, latest first. */
 function byRelevance(a: Mission, b: Mission) {
@@ -26,12 +33,15 @@ function byRelevance(a: Mission, b: Mission) {
 
 export function MissionsView() {
   const t = useT()
-  const missions = useHudStore((s) => s.missions)
+  const { missions, places } = useHudStore()
+  const [grouping, setGrouping] = useState<Grouping>('place')
   const [filter, setFilter] = useState<Filter>('open')
   const [category, setCategory] = useState<MissionCategory | ''>('')
   const list = missions
     .filter((m) => FILTERS[filter](m) && (!category || m.category === category))
     .sort(byRelevance)
+  // Places stay listed while empty, so there is somewhere to add the next mission.
+  const showEmptyPlaces = grouping === 'place' && filter === 'open' && !category && places.length > 0
 
   return (
     <ViewPanel title={t.missions.title} action={<NewMissionButton />}>
@@ -53,6 +63,19 @@ export function MissionsView() {
             </button>
           ))}
         </div>
+        <div className="flex gap-2">
+        <select
+          aria-label={t.missions.groupBy}
+          className="h-10 rounded-lg border border-line bg-solid px-2.5 text-[13px]"
+          value={grouping}
+          onChange={(e) => setGrouping(e.target.value as Grouping)}
+        >
+          {GROUPINGS.map((g) => (
+            <option key={g} value={g}>
+              {t.missions.groupings[g]}
+            </option>
+          ))}
+        </select>
         <select
           aria-label={t.form.category}
           className="h-10 rounded-lg border border-line bg-solid px-2.5 text-[13px]"
@@ -66,14 +89,128 @@ export function MissionsView() {
             </option>
           ))}
         </select>
+        </div>
       </div>
-      {list.length === 0 && <p className="py-8 text-center text-soft">{t.missions.empty}</p>}
-      <ul className="divide-y divide-white/8">
-        {list.map((m) => (
-          <MissionItem key={m.id} mission={m} />
-        ))}
-      </ul>
+      {list.length === 0 && !showEmptyPlaces && <p className="py-8 text-center text-soft">{t.missions.empty}</p>}
+      {grouping === 'deadline' && <MissionList missions={list} />}
+      {grouping === 'category' &&
+        CATEGORY_IDS.map((id) => {
+          const own = list.filter((m) => m.category === id)
+          if (own.length === 0) return null
+          return (
+            <section key={id} className="mb-5" aria-label={t.categories[id]}>
+              <GroupHeading
+                count={own.length}
+                color={CATEGORIES[id].color}
+                icon={<CategoryIcon category={id} size={17} />}
+              >
+                {t.categories[id]}
+              </GroupHeading>
+              <MissionList missions={own} />
+            </section>
+          )
+        })}
+      {grouping === 'place' &&
+        groupByPlace(list, places).map(({ key, place, missions: own }) => {
+          if (own.length === 0 && !(place && showEmptyPlaces)) return null
+          if (place) return <PlaceGroup key={key} place={place} missions={own} />
+          const name = key === 'base' ? t.form.atBase : t.places.loose
+          const Icon = key === 'base' ? Crosshair : MapPin
+          return (
+            <section key={key} className="mb-5" aria-label={name}>
+              <GroupHeading count={own.length} color="var(--soft)" icon={<Icon size={17} />}>
+                {name}
+              </GroupHeading>
+              <MissionList missions={own} />
+            </section>
+          )
+        })}
+      {grouping === 'place' && (
+        <button
+          type="button"
+          onClick={startNewPlace}
+          className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-white/20 font-medium text-soft hover:border-accent/60 hover:text-ink"
+        >
+          <MapPinPlus size={16} aria-hidden />
+          {t.places.add}
+        </button>
+      )}
     </ViewPanel>
+  )
+}
+
+function PlaceGroup({ place, missions }: { place: Place; missions: Mission[] }) {
+  const t = useT()
+  const { name, kind } = place
+  return (
+    <section className="mb-5" aria-label={name}>
+      <GroupHeading
+        count={missions.length}
+        color={PLACE_KINDS[kind].color}
+        icon={<PlaceIcon kind={kind} size={17} />}
+        action={
+          <>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={t.places.showOnMap(name)}
+              title={t.places.showOnMap(name)}
+              onClick={() => selectPlace(place.id)}
+            >
+              <MapIcon size={16} />
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={t.places.addTo(name)}
+              title={t.places.addTo(name)}
+              onClick={() => newMissionAt(place)}
+            >
+              <Plus size={17} />
+            </button>
+          </>
+        }
+      >
+        {name}
+      </GroupHeading>
+      {missions.length > 0 ? (
+        <MissionList missions={missions} />
+      ) : (
+        <p className="px-2 py-2.5 text-[13px] text-soft">{t.missions.empty}</p>
+      )}
+    </section>
+  )
+}
+
+interface HeadingProps {
+  icon: ReactNode
+  color: string
+  count: number
+  action?: ReactNode
+  children: string
+}
+
+function GroupHeading({ icon, color, count, action, children }: HeadingProps) {
+  return (
+    <div
+      className="flex min-h-10 items-center gap-2.5 border-b pl-2"
+      style={{ borderColor: `color-mix(in srgb, ${color} 45%, transparent)` }}
+    >
+      <span style={{ color }}>{icon}</span>
+      <h3 className="truncate text-[15px] font-semibold">{children}</h3>
+      <span className="text-[13px] text-soft tabular-nums">{count}</span>
+      <div className="ml-auto flex">{action}</div>
+    </div>
+  )
+}
+
+function MissionList({ missions }: { missions: Mission[] }) {
+  return (
+    <ul className="divide-y divide-white/8">
+      {missions.map((m) => (
+        <MissionItem key={m.id} mission={m} />
+      ))}
+    </ul>
   )
 }
 

@@ -20,7 +20,7 @@ export default function MinimapRadar() {
   const t = useT()
   const container = useRef<HTMLDivElement>(null)
   const map = useRef<MapLibre>(null)
-  const { missions, player } = useHudStore()
+  const { missions, player, places } = useHudStore()
   const theme = useSettings((s) => s.theme)
   const hidden = useUiStore((s) => s.hudHidden)
   const selectedId = useUiStore((s) => s.selectedId)
@@ -76,7 +76,7 @@ export default function MinimapRadar() {
         <svg width={W} height={H} className="absolute inset-0 overflow-visible" aria-hidden>
           {open.map((m) => {
             const p = clampToRadar(
-              pixelOffset(base, missionPosition(m, base), MINIMAP_ZOOM, bearing),
+              pixelOffset(base, missionPosition(m, base, places), MINIMAP_ZOOM, bearing),
               W,
               H,
             )

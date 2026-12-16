@@ -23,11 +23,14 @@ Open `http://localhost:5173/?demo` for a full day of sample missions. The demo h
 | `Shift + D` | Enter or leave the demo |
 | Right-click the map | New mission at that point |
 | Globe button | Fly out to the whole planet, and back to your base |
+| Pin button | Add a place |
 | `Esc` | Close the card, the overlay or map picking |
 
 ## What it does
 
 - Create, edit, finish and delete missions, at a point on the map or "at my base"
+- Save places such as home, work or the gym. Click one to see everything you have to do there
+- See missions grouped by place, category or deadline
 - Wanted stars that follow the clock: each overdue mission adds one, up to five
 - Radar with blips pinned to its edge, pointing the true way to far missions
 - The same map from street level to a globe, with countries, cities and neighborhoods named in your language

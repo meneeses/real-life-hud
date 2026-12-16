@@ -9,8 +9,23 @@ export interface LngLat {
   lat: number
 }
 
+export type PlaceKind = 'home' | 'work' | 'gym' | 'study' | 'shop' | 'other'
+
+/** A spot the player named. Any number of missions can happen there. */
+export interface Place {
+  id: string
+  kind: PlaceKind
+  name: string
+  location: LngLat
+}
+
+export type PlaceDraft = Omit<Place, 'id'>
+
 /** `base` missions have no address: they hold an orbit slot around the player's base. */
-export type MissionLocation = ({ type: 'geo' } & LngLat) | { type: 'base'; slot: number }
+export type MissionLocation =
+  | ({ type: 'geo' } & LngLat)
+  | { type: 'place'; placeId: string }
+  | { type: 'base'; slot: number }
 
 export interface Mission {
   id: string
@@ -34,7 +49,7 @@ export interface Mission {
 export type MissionDraft = Pick<
   Mission,
   'title' | 'notes' | 'category' | 'dueAt' | 'rewardCash' | 'rewardXp' | 'wantedRelief'
-> & { location: { type: 'base' } | ({ type: 'geo' } & LngLat) }
+> & { location: { type: 'base' } | Exclude<MissionLocation, { type: 'base' }> }
 
 export type BaseSource = 'timezone' | 'gps' | 'manual'
 

@@ -21,11 +21,34 @@ export function selectMission(id: string | null) {
   ui().select(id)
 }
 
+export function selectPlace(id: string | null) {
+  sound('click')
+  ui().selectPlace(id)
+}
+
+export function removePlace(id: string) {
+  const deleted = hud().deletePlace(id)
+  if (!deleted) return
+  const t = getT()
+  ui().selectPlace(null)
+  ui().toast({
+    tone: 'info',
+    text: t.places.removed(deleted.place.name, deleted.missionIds.length),
+    action: { label: t.toast.undo, run: () => hud().restorePlace(deleted) },
+  })
+}
+
 export function finishMission(id: string) {
   const result = hud().completeMission(id)
   if (!result) return
   sound('complete')
-  ui().set({ celebration: result, selectedId: null })
+  // Back to the rest of the list when the mission belonged to a place.
+  const at = result.mission.location
+  ui().set({
+    celebration: result,
+    selectedId: null,
+    selectedPlaceId: at.type === 'place' ? at.placeId : null,
+  })
 }
 
 export function removeMission(id: string) {
@@ -54,12 +77,20 @@ export function setBase(base: LngLat, source: BaseSource) {
 
 let realData: HudData | null = null
 
-const closeEverything = { hudHidden: false, editor: null, picking: null, celebration: null, toasts: [] }
+const closeEverything = {
+  hudHidden: false,
+  editor: null,
+  placeEditor: null,
+  selectedPlaceId: null,
+  picking: null,
+  celebration: null,
+  toasts: [],
+}
 
 export function enterDemo() {
   if (!realData) {
-    const { missions, player } = hud()
-    realData = { missions, player }
+    const { missions, player, places } = hud()
+    realData = { missions, player, places }
   }
   pauseWrites(true)
   const start = demoStart()
@@ -88,13 +119,13 @@ export function advanceDemo(minutes: number) {
 
 /** Makes the selected mission (or the next one due) late right now. */
 export function forceOverdue() {
-  const { missions, player, replaceAll } = hud()
+  const { missions, replaceAll } = hud()
   const active = missions
     .filter((m) => m.status === 'active')
     .sort((a, b) => a.dueAt.localeCompare(b.dueAt))
   const target = active.find((m) => m.id === ui().selectedId) ?? active[0]
   if (!target) return
   const dueAt = new Date(now() - 60_000).toISOString()
-  replaceAll({ player, missions: missions.map((m) => (m === target ? { ...m, dueAt } : m)) })
+  replaceAll({ missions: missions.map((m) => (m === target ? { ...m, dueAt } : m)) })
   runTick()
 }

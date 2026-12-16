@@ -2,10 +2,11 @@ import { Plus, Star, TriangleAlert } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { CategoryIcon } from '../CategoryIcon'
 import { CATEGORIES } from '../../config/categories'
-import { formatCash, formatTime, useT } from '../../i18n/useT'
+import { formatCash, formatDay, formatTime, useT } from '../../i18n/useT'
 import { openEditor } from '../../store/editor'
 import { enterDemo, selectMission } from '../../store/game'
 import { useHudStore } from '../../store/useHudStore'
+import { useSettings } from '../../store/useSettings'
 import { useUiStore } from '../../store/useUiStore'
 import type { Mission } from '../../types/hud'
 import { endOfDay, useNow } from '../../utils/clock'
@@ -93,7 +94,19 @@ export function MissionSidebar() {
   )
 }
 
-function MissionRow({ mission: m, selected }: { mission: Mission; selected: boolean }) {
+interface RowProps {
+  mission: Mission
+  selected: boolean
+  /** For lists that span several days. Other lists show the place instead. */
+  showDay?: boolean
+}
+
+export function MissionRow({ mission: m, selected, showDay }: RowProps) {
+  const lang = useSettings((s) => s.lang)
+  const at = m.location
+  const place = useHudStore((s) =>
+    at.type === 'place' && !showDay ? s.places.find((p) => p.id === at.placeId) : undefined,
+  )
   const { color } = CATEGORIES[m.category]
   return (
     <button
@@ -112,12 +125,14 @@ function MissionRow({ mission: m, selected }: { mission: Mission; selected: bool
       </span>
       <span className="min-w-0">
         <span className="block truncate text-[15px] font-medium">{m.title}</span>
-        <span className="mt-1 block text-[13.5px] text-soft">
+        <span className="mt-1 block truncate text-[13.5px] text-soft">
           {m.status === 'overdue' ? (
             <OverdueBadge impact={m.wantedImpact} />
           ) : (
             <>
+              {showDay && `${formatDay(m.dueAt, lang)}, `}
               {formatTime(m.dueAt)} · <span className="text-money">+{formatCash(m.rewardCash)}</span>
+              {place && ` · ${place.name}`}
             </>
           )}
         </span>

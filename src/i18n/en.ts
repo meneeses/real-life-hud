@@ -55,6 +55,7 @@ export const en = {
   pick: {
     mission: 'Click the map to place the mission',
     base: 'Click the map to set your base',
+    place: 'Click the map where this place is',
     cancel: 'Cancel',
   },
   location: {
@@ -89,6 +90,26 @@ export const en = {
     save: 'Save changes',
     add: 'Add mission',
   },
+  places: {
+    kinds: { home: 'Home', work: 'Work', gym: 'Gym', study: 'School', shop: 'Shop', other: 'Other' },
+    add: 'Add a place',
+    create: 'New place',
+    edit: 'Edit place',
+    remove: 'Delete place',
+    close: 'Close place card',
+    kind: 'What is here?',
+    name: 'Name (optional)',
+    save: 'Save place',
+    newMission: 'New mission here',
+    marker: (name: string, n: number) => `Place: ${name}, ${n} open`,
+    summary: (open: number, done: number) =>
+      [open ? `${open} open` : 'Nothing to do here', done && `${done} done`].filter(Boolean).join(', '),
+    removed: (name: string, n: number) =>
+      n ? `Deleted: ${name}. Its missions stay on the map.` : `Deleted: ${name}`,
+    showOnMap: (name: string) => `Show ${name} on the map`,
+    addTo: (name: string) => `New mission at ${name}`,
+    loose: 'Elsewhere on the map',
+  },
   passed: { title: 'Mission passed', wanted: 'Wanted', close: 'Click or press Esc to continue' },
   toast: {
     region: 'Notifications',
@@ -103,6 +124,8 @@ export const en = {
     title: 'Missions',
     filters: { open: 'Open', overdue: 'Overdue', completed: 'Completed', all: 'All' },
     filterLabel: 'Filter missions',
+    groupBy: 'Group by',
+    groupings: { place: 'By place', category: 'By category', deadline: 'By deadline' },
     allCategories: 'All categories',
     empty: 'No missions here.',
     done: (when: string) => `Done ${when}`,

@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { MissionDraft, View } from '../types/hud'
+import type { LngLat, MissionDraft, PlaceDraft, View } from '../types/hud'
 import type { CompletionResult } from '../utils/wantedEngine'
 
 export interface Toast {
@@ -15,16 +15,25 @@ export interface Editor {
   draft: MissionDraft
 }
 
+export interface PlaceEditor {
+  placeId?: string
+  /** A new place has no location until the map is clicked. */
+  draft: Omit<PlaceDraft, 'location'> & { location?: LngLat }
+}
+
 interface UiState {
   view: View
   selectedId: string | null
+  /** The place whose missions are open. Never set together with `selectedId`. */
+  selectedPlaceId: string | null
   /** Changes on every focus request, so re-selecting a mission flies to it again. */
   focusNonce: number
   hudHidden: boolean
   /** The map is zoomed out to a region or the whole globe. */
   farView: boolean
   editor: Editor | null
-  picking: 'mission' | 'base' | null
+  placeEditor: PlaceEditor | null
+  picking: 'mission' | 'base' | 'place' | null
   celebration: CompletionResult | null
   demo: boolean
   toasts: Toast[]
@@ -33,6 +42,7 @@ interface UiState {
 interface UiStore extends UiState {
   set: (patch: Partial<UiState>) => void
   select: (id: string | null) => void
+  selectPlace: (id: string | null) => void
   toast: (toast: Omit<Toast, 'id'>) => void
   dismissToast: (id: number) => void
 }
@@ -42,10 +52,12 @@ let toastId = 0
 export const useUiStore = create<UiStore>()((set) => ({
   view: 'map',
   selectedId: null,
+  selectedPlaceId: null,
   focusNonce: 0,
   hudHidden: false,
   farView: false,
   editor: null,
+  placeEditor: null,
   picking: null,
   celebration: null,
   demo: false,
@@ -54,8 +66,26 @@ export const useUiStore = create<UiStore>()((set) => ({
   select: (selectedId) =>
     set((s) =>
       selectedId
-        ? { selectedId, focusNonce: s.focusNonce + 1, view: 'map', hudHidden: false }
+        ? {
+            selectedId,
+            selectedPlaceId: null,
+            focusNonce: s.focusNonce + 1,
+            view: 'map',
+            hudHidden: false,
+          }
         : { selectedId },
+    ),
+  selectPlace: (selectedPlaceId) =>
+    set((s) =>
+      selectedPlaceId
+        ? {
+            selectedPlaceId,
+            selectedId: null,
+            focusNonce: s.focusNonce + 1,
+            view: 'map',
+            hudHidden: false,
+          }
+        : { selectedPlaceId },
     ),
   toast: (toast) => set((s) => ({ toasts: [...s.toasts, { ...toast, id: ++toastId }].slice(-3) })),
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),

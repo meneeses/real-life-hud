@@ -1,4 +1,4 @@
-import type { LngLat, Mission } from '../types/hud'
+import type { LngLat, Mission, Place } from '../types/hud'
 
 const GOLDEN_ANGLE = 137.508
 const SPACING_M = 450
@@ -31,7 +31,9 @@ export function freeSlot(missions: Mission[]) {
   return slot
 }
 
-export const missionPosition = (m: Mission, base: LngLat): LngLat =>
-  m.location.type === 'geo'
-    ? { lng: m.location.lng, lat: m.location.lat }
-    : orbitPosition(base, m.location.slot)
+export function missionPosition(m: Mission, base: LngLat, places: Place[]): LngLat {
+  const at = m.location
+  if (at.type === 'geo') return { lng: at.lng, lat: at.lat }
+  if (at.type === 'base') return orbitPosition(base, at.slot)
+  return places.find((p) => p.id === at.placeId)?.location ?? base
+}

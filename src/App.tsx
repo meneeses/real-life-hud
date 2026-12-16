@@ -6,12 +6,15 @@ import { MissionCompleteOverlay } from './components/hud/MissionCompleteOverlay'
 import { MissionDetailCard } from './components/hud/MissionDetailCard'
 import { MissionSidebar } from './components/hud/MissionSidebar'
 import { NewMissionModal } from './components/hud/NewMissionModal'
+import { PlaceCard } from './components/hud/PlaceCard'
+import { PlaceModal } from './components/hud/PlaceModal'
 import { StatusCluster } from './components/hud/StatusCluster'
 import { Toasts } from './components/hud/Toasts'
 import { BottomTabs, TopNavBar } from './components/hud/TopNavBar'
 import { AchievementsView, StatsView } from './components/views/ComingSoon'
 import { MissionsView } from './components/views/MissionsView'
 import { LOCALES, useT } from './i18n/useT'
+import { cancelPicking } from './store/editor'
 import { useHudStore } from './store/useHudStore'
 import { useSettings } from './store/useSettings'
 import { useUiStore } from './store/useUiStore'
@@ -30,10 +33,12 @@ const slide = (x: number) => ({
 export default function App() {
   const t = useT()
   const { theme, lang, locationPromptDismissed } = useSettings()
-  const { view, hudHidden, editor, picking, celebration, demo, selectedId, farView } = useUiStore()
+  const { view, hudHidden, editor, placeEditor, picking, celebration, demo, farView } = useUiStore()
+  const { selectedId, selectedPlaceId } = useUiStore()
   const selected = useHudStore((s) =>
     s.missions.find((m) => m.id === selectedId && m.status !== 'completed'),
   )
+  const place = useHudStore((s) => s.places.find((p) => p.id === selectedPlaceId))
   const baseSource = useHudStore((s) => s.player.baseSource)
   useGameLoop()
   useShortcuts()
@@ -73,7 +78,7 @@ export default function App() {
               <motion.div
                 key="today"
                 {...slide(-24)}
-                className={`absolute inset-x-3 bottom-[90px] flex max-h-[40dvh] flex-col justify-end lg:inset-x-auto lg:top-[115px] lg:bottom-[211px] lg:left-7 lg:max-h-none lg:w-[335px] lg:justify-start ${selected ? 'max-lg:hidden' : makeRoom}`}
+                className={`absolute inset-x-3 bottom-[90px] flex max-h-[40dvh] flex-col justify-end lg:inset-x-auto lg:top-[115px] lg:bottom-[211px] lg:left-7 lg:max-h-none lg:w-[335px] lg:justify-start ${selected || place ? 'max-lg:hidden' : makeRoom}`}
               >
                 <MissionSidebar />
               </motion.div>
@@ -98,7 +103,16 @@ export default function App() {
                 <MissionDetailCard mission={selected} />
               </motion.div>
             )}
-            {panels && onMap && !selected && askLocation && (
+            {panels && onMap && !selected && place && (
+              <motion.div
+                key="place"
+                {...slide(24)}
+                className={`absolute inset-x-3 bottom-[90px] lg:inset-x-auto lg:right-7 lg:bottom-7 lg:w-[334px] ${makeRoom}`}
+              >
+                <PlaceCard place={place} />
+              </motion.div>
+            )}
+            {panels && onMap && !selected && !place && askLocation && (
               <motion.div
                 key="location"
                 {...slide(24)}
@@ -128,7 +142,7 @@ export default function App() {
                 <button
                   type="button"
                   className="h-8 rounded-md bg-white/10 px-3 hover:bg-white/16"
-                  onClick={() => useUiStore.getState().set({ picking: null })}
+                  onClick={cancelPicking}
                 >
                   {t.pick.cancel}
                 </button>
@@ -157,6 +171,7 @@ export default function App() {
         </div>
 
         {editor && !picking && <NewMissionModal editor={editor} />}
+        {placeEditor?.draft.location && !picking && <PlaceModal editor={placeEditor} />}
         <AnimatePresence>
           {celebration && <MissionCompleteOverlay key="passed" result={celebration} />}
         </AnimatePresence>

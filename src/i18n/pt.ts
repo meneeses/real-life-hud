@@ -57,6 +57,7 @@ export const pt: Dict = {
   pick: {
     mission: 'Clique no mapa para posicionar a missão',
     base: 'Clique no mapa para definir sua base',
+    place: 'Clique no mapa onde fica esse lugar',
     cancel: 'Cancelar',
   },
   location: {
@@ -91,6 +92,31 @@ export const pt: Dict = {
     save: 'Salvar alterações',
     add: 'Criar missão',
   },
+  places: {
+    kinds: { home: 'Casa', work: 'Trabalho', gym: 'Academia', study: 'Escola', shop: 'Compras', other: 'Outro' },
+    add: 'Adicionar lugar',
+    create: 'Novo lugar',
+    edit: 'Editar lugar',
+    remove: 'Excluir lugar',
+    close: 'Fechar card do lugar',
+    kind: 'O que fica aqui?',
+    name: 'Nome (opcional)',
+    save: 'Salvar lugar',
+    newMission: 'Nova missão aqui',
+    marker: (name, n) => `Lugar: ${name}, ${n} em aberto`,
+    summary: (open, done) =>
+      [
+        open ? `${open} em aberto` : 'Nada para fazer aqui',
+        done && `${done} ${done === 1 ? 'concluída' : 'concluídas'}`,
+      ]
+        .filter(Boolean)
+        .join(', '),
+    removed: (name, n) =>
+      n ? `Lugar excluído: ${name}. As missões continuam no mapa.` : `Lugar excluído: ${name}`,
+    showOnMap: (name) => `Ver no mapa: ${name}`,
+    addTo: (name) => `Nova missão em: ${name}`,
+    loose: 'Outros pontos do mapa',
+  },
   passed: { title: 'Missão cumprida', wanted: 'Procurado', close: 'Clique ou aperte Esc para continuar' },
   toast: {
     region: 'Notificações',
@@ -105,6 +131,8 @@ export const pt: Dict = {
     title: 'Missões',
     filters: { open: 'Abertas', overdue: 'Atrasadas', completed: 'Concluídas', all: 'Todas' },
     filterLabel: 'Filtrar missões',
+    groupBy: 'Agrupar por',
+    groupings: { place: 'Por lugar', category: 'Por categoria', deadline: 'Por prazo' },
     allCategories: 'Todas as categorias',
     empty: 'Nenhuma missão aqui.',
     done: (when) => `Concluída ${when}`,

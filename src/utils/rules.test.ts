@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { Mission, PlayerState } from '../types/hud'
-import { freeSlot, orbitPosition } from './baseOrbit'
+import type { Mission, Place, PlayerState } from '../types/hud'
+import { freeSlot, missionPosition, orbitPosition } from './baseOrbit'
 import { cityFromTimeZone, locate, PHILADELPHIA } from './location'
+import { groupByPlace, openAt, releaseMissions } from './places'
 import { clampToRadar, offsetByPixels, pixelOffset } from './radarMath'
 import { complete, dayStreak, levelProgress, remove, tick, wantedStars } from './wantedEngine'
 
@@ -30,6 +31,40 @@ const player = (patch: Partial<PlayerState> = {}): PlayerState => ({
   base: PHILADELPHIA,
   baseSource: 'manual',
   ...patch,
+})
+
+describe('places', () => {
+  const gym: Place = { id: 'gym', kind: 'gym', name: 'Gym', location: { lng: 1, lat: 2 } }
+  const home: Place = { id: 'home', kind: 'home', name: 'Home', location: { lng: 3, lat: 4 } }
+  const at = { type: 'place', placeId: 'gym' } as const
+
+  it('lists only the open missions of a place, next deadline first', () => {
+    const missions = [
+      mission({ id: 'later', location: at, dueAt: iso(5 * HOUR) }),
+      mission({ id: 'done', location: at, status: 'completed' }),
+      mission({ id: 'soon', location: at, dueAt: iso(HOUR) }),
+      mission({ id: 'elsewhere' }),
+    ]
+    expect(openAt(missions, 'gym').map((m) => m.id)).toEqual(['soon', 'later'])
+  })
+
+  it('keeps missions at the same spot when their place is deleted', () => {
+    const before = mission({ location: at })
+    const [after] = releaseMissions([before], gym)
+    expect(after.location.type).toBe('geo')
+    expect(missionPosition(after, PHILADELPHIA, [])).toEqual(missionPosition(before, PHILADELPHIA, [gym]))
+  })
+
+  it('puts every mission in exactly one group and keeps empty places', () => {
+    const missions = [mission({ location: at }), mission(), mission({ location: { type: 'geo', lng: 0, lat: 0 } })]
+    const groups = groupByPlace(missions, [gym, home])
+    expect(groups.map((g) => [g.key, g.missions.length])).toEqual([
+      ['gym', 1],
+      ['home', 0],
+      ['base', 1],
+      ['geo', 1],
+    ])
+  })
 })
 
 describe('wanted engine', () => {
