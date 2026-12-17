@@ -51,7 +51,7 @@ interface HudStore extends HudData {
 
 export const HUD_STORAGE_KEY = 'hud-da-vida-real'
 /** Raise it with a step in `migrateHud` whenever the saved shape changes. */
-export const HUD_VERSION = 3
+export const HUD_VERSION = 4
 
 const newPlayer = (): PlayerState => ({
   cash: 0,
@@ -90,6 +90,7 @@ export function migrateHud(saved: unknown, version: number): HudData {
   }
   // v3: places.
   if (version < 3) data = { ...data, places: [] }
+  // v4: the "health" kind of place. Nothing to convert, but older tabs can't draw it.
   return data
 }
 

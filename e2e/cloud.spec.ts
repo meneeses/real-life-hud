@@ -60,6 +60,9 @@ const session = (user: string) => {
   })
 }
 
+// A microphone that beeps. Permission is still up to each test.
+test.use({ launchOptions: { args: ['--use-fake-device-for-media-stream'] } })
+
 // Two live maps per test take their time without a graphics card.
 test.describe.configure({ timeout: 120_000 })
 
@@ -221,7 +224,10 @@ test('sign-in goes to Google under this site and comes back signed in', async ({
   })
   const start = async () => {
     await page.getByRole('button', { name: 'Save your progress' }).click()
+    // Until the page opens again, what is on screen belongs to the previous attempt.
+    const back = page.waitForEvent('domcontentloaded', (p) => !p.url().startsWith('https://accounts.google.com/'))
     await page.getByRole('button', { name: 'Continue with Google' }).click()
+    await back
   }
 
   // A reply this tab didn't ask for, and a refusal, both leave the player signed out.
@@ -253,4 +259,153 @@ test('sign-in goes to Google, or says so when it is unavailable', async ({ brows
   cloud.google = true
   await page.getByRole('button', { name: 'Continue with Google' }).click()
   await page.waitForURL(/^https:\/\/accounts\.google\.com\//)
+})
+
+const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
+const suggestion = (page: Page, name: string) => page.getByRole('listitem', { name, exact: true })
+
+test('the AI suggests places and missions, and only what is confirmed gets created', async ({ browser }) => {
+  const cloud = new FakeCloud()
+  const page = await device(browser, cloud)
+  await page.getByRole('button', { name: 'Create with AI' }).click()
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible()
+  await page.getByRole('button', { name: 'Close', exact: true }).click()
+  await signedIn(page)
+  await saved(page)
+
+  let sent: { text: string } | undefined
+  let limited = true
+  await page.context().route(/functions\/v1\/plan-missions/, (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors })
+    if (limited) return route.fulfill({ status: 429, headers: cors, json: { error: 'player-limit' } })
+    sent = route.request().postDataJSON()
+    const mission = { category: 'health', day: '2030-01-10', time: '15:00', size: 'standard', notes: null }
+    return route.fulfill({
+      headers: cors,
+      json: {
+        places: [
+          { id: 'n1', kind: 'health', name: 'City Clinic', search: 'City Clinic' },
+          { id: 'n2', kind: 'work', name: 'Work', search: null },
+        ],
+        missions: [
+          { ...mission, title: 'See the doctor', place: 'n1' },
+          { ...mission, title: 'Hand in the report', category: 'work', place: 'n2' },
+          { ...mission, title: 'Call Ana', place: null },
+          { ...mission, title: 'Not wanted', place: null },
+        ],
+      },
+    })
+  })
+  await page.context().route('https://photon.komoot.io/**', (route) => {
+    const spot = (street: string, lat: number) => ({
+      properties: { name: 'City Clinic', street, city: 'São Paulo' },
+      geometry: { coordinates: [-46.64, lat] },
+    })
+    return route.fulfill({ headers: cors, json: { features: [spot('First St', -23.55), spot('Second St', -23.56)] } })
+  })
+
+  await page.getByRole('button', { name: 'Create with AI' }).click()
+  await page.getByLabel('What do you have to do?').fill('Doctor, report and Ana')
+  await page.getByRole('button', { name: 'Organize' }).click()
+  await expect(page.getByRole('alert')).toContainText("You've used all your AI requests for today")
+  limited = false
+  await page.getByRole('button', { name: 'Organize' }).click()
+  await expect(page.getByText('6 to confirm')).toBeVisible()
+  expect(sent?.text).toBe('Doctor, report and Ana')
+  expect((await localTitles(page)) ?? []).toEqual([])
+
+  // Two clinics: nothing is confirmed until the player says which one.
+  const clinic = suggestion(page, 'City Clinic')
+  await expect(clinic.getByRole('radio')).toHaveCount(2)
+  await expect(clinic.getByRole('button', { name: 'Confirm' })).toHaveCount(0)
+  const doctor = suggestion(page, 'See the doctor')
+  await expect(doctor.getByText('Confirm the place first: City Clinic')).toBeVisible()
+  await clinic.getByText('Second St').click()
+  await clinic.getByRole('button', { name: 'Confirm' }).click()
+  await doctor.getByRole('button', { name: 'Confirm' }).click()
+
+  // No address: giving up on the map comes back here, and picking a spot saves the place.
+  const work = suggestion(page, 'Work')
+  await work.getByRole('button', { name: 'Pick on the map' }).click()
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await work.getByRole('button', { name: 'Pick on the map' }).click()
+  await page.mouse.click(700, 300)
+  await page.getByRole('button', { name: 'Save place' }).click()
+  await expect(work.getByText('Created')).toBeVisible()
+
+  const report = suggestion(page, 'Hand in the report')
+  await report.getByRole('button', { name: 'Edit' }).click()
+  await page.getByLabel('What needs doing?').fill('Send the report')
+  await page.getByRole('button', { name: 'Add mission' }).click()
+  await expect(report.getByText('Created')).toBeVisible()
+
+  await suggestion(page, 'Not wanted').getByRole('button', { name: 'Discard' }).click()
+  await expect(page.getByText('1 to confirm')).toBeVisible()
+  // Closing by accident loses nothing.
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Create with AI' }).click()
+  await suggestion(page, 'Call Ana').getByRole('button', { name: 'Confirm' }).click()
+  await page.getByRole('button', { name: 'See the map' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+
+  const state = await page.evaluate(() => JSON.parse(localStorage.getItem('hud-da-vida-real')!).state)
+  const at = Object.fromEntries(
+    state.missions.map((m: { title: string; location: { type: string; placeId?: string } }) => [
+      m.title,
+      state.places.find((p: { id: string }) => p.id === m.location.placeId)?.name ?? m.location.type,
+    ]),
+  )
+  expect(at).toEqual({ 'See the doctor': 'City Clinic', 'Send the report': 'Work', 'Call Ana': 'base' })
+  expect(state.places[0]).toMatchObject({ kind: 'health', location: { lng: -46.64, lat: -23.56 } })
+})
+
+test('what is said becomes text the player can fix before asking the AI', async ({ browser }) => {
+  const cloud = new FakeCloud()
+  const page = await device(browser, cloud)
+  await signedIn(page)
+  await saved(page)
+  let uploads = 0
+  let heard: { status?: number; json: object } = { json: { text: ' buy bread tomorrow ' } }
+  await page.context().route(/functions\/v1\/transcribe-voice/, (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors })
+    expect(route.request().headers()['content-type']).toContain('multipart/form-data')
+    uploads++
+    return route.fulfill({ headers: cors, ...heard })
+  })
+  await page.getByRole('button', { name: 'Create with AI' }).click()
+  const field = page.getByLabel('What do you have to do?')
+  const speak = page.getByRole('button', { name: 'Speak', exact: true })
+  const finish = page.getByRole('button', { name: 'Stop recording' })
+
+  await speak.click()
+  await expect(page.getByRole('alert')).toContainText('The microphone is blocked')
+  await page.context().grantPermissions(['microphone'])
+
+  await field.fill('Call Ana.')
+  await speak.click()
+  await expect(finish).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Organize' })).toBeDisabled()
+  await expect(finish).toContainText('0:01')
+  await finish.click()
+  await expect(field).toHaveValue('Call Ana. buy bread tomorrow')
+  await expect(page.getByRole('button', { name: 'Organize' })).toBeEnabled()
+
+  // Closing in the middle sends nothing.
+  await speak.click()
+  await expect(finish).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Create with AI' }).click()
+  await expect(speak).toBeVisible()
+  expect(uploads).toBe(1)
+
+  const says = async (message: string) => {
+    await speak.click()
+    await finish.click()
+    await expect(page.getByRole('alert')).toContainText(message)
+    await expect(field).toHaveValue('Call Ana. buy bread tomorrow')
+  }
+  heard = { json: { text: '' } }
+  await says('Nothing was heard')
+  heard = { status: 429, json: { error: 'voice-limit' } }
+  await says("Today's recording limit")
 })

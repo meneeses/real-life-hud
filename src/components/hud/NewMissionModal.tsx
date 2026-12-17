@@ -66,8 +66,11 @@ export function NewMissionModal({ editor }: { editor: Editor }) {
       ui.select(editor.missionId)
     } else {
       const mission = addMission(data)
-      ui.toast({ tone: 'info', text: t.toast.added(mission.title) })
-      ui.select(mission.id)
+      if (editor.onSaved) editor.onSaved(mission.id)
+      else {
+        ui.toast({ tone: 'info', text: t.toast.added(mission.title) })
+        ui.select(mission.id)
+      }
     }
     runTick()
   }

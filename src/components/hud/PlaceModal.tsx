@@ -2,7 +2,7 @@ import { MapPin } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { PLACE_KIND_IDS, PLACE_KINDS } from '../../config/places'
 import { useT } from '../../i18n/useT'
-import { setBase, sound } from '../../store/game'
+import { adoptHome, createPlace, sound } from '../../store/game'
 import { useHudStore } from '../../store/useHudStore'
 import { useUiStore, type PlaceEditor } from '../../store/useUiStore'
 import { PlaceIcon } from '../PlaceIcon'
@@ -29,15 +29,15 @@ export function PlaceModal({ editor }: { editor: PlaceEditor }) {
     if (!location) return
     // Most places need no name of their own: "Gym" will do.
     const data = { kind, location, name: draft.name.trim() || t.places.kinds[kind] }
-    const { addPlace, updatePlace, player } = useHudStore.getState()
     close()
     sound('click')
     let id = editor.placeId
-    if (id) updatePlace(id, data)
-    else id = addPlace(data).id
-    // Until the player sets a base it is only a guess from the time zone; home is a better one.
-    if (kind === 'home' && player.baseSource === 'timezone') setBase(location, 'manual')
-    useUiStore.getState().selectPlace(id)
+    if (id) {
+      useHudStore.getState().updatePlace(id, data)
+      adoptHome(data)
+    } else id = createPlace(data).id
+    if (editor.onSaved) editor.onSaved(id)
+    else useUiStore.getState().selectPlace(id)
   }
 
   return (
@@ -54,7 +54,7 @@ export function PlaceModal({ editor }: { editor: PlaceEditor }) {
         </h2>
         <fieldset>
           <legend className="mb-1.5 font-medium">{t.places.kind}</legend>
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="grid grid-cols-4 gap-1.5">
             {PLACE_KIND_IDS.map((kind) => (
               <label
                 key={kind}

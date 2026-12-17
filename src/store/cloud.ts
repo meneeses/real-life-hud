@@ -209,6 +209,25 @@ async function finishSignIn(db: SupabaseClient, reply: GoogleReply) {
   if (error) toast(getT().account.unavailable, 'alert')
 }
 
+const AI_ERRORS = ['signed-out', 'player-limit', 'app-limit', 'voice-limit', 'busy', 'unavailable'] as const
+export type AiError = (typeof AI_ERRORS)[number]
+
+/** The AI runs on the server: one function organizes text, the other turns a recording into text. */
+export async function askAi(
+  name: 'plan-missions' | 'transcribe-voice',
+  body: Record<string, unknown> | FormData,
+): Promise<{ data: unknown } | { error: AiError }> {
+  try {
+    const db = await connect()
+    const { data, error } = await db.functions.invoke<unknown>(name, { body })
+    if (!error) return { data }
+    const answer = (await (error as { context: Response }).context.json()) as { error?: string }
+    return { error: AI_ERRORS.find((e) => e === answer.error) ?? 'unavailable' }
+  } catch {
+    return { error: 'unavailable' } // No connection, or an answer that isn't ours.
+  }
+}
+
 function forget() {
   useCloud.setState({ account: null, status: 'saving' })
   setLink(null)

@@ -9,7 +9,7 @@ export interface LngLat {
   lat: number
 }
 
-export type PlaceKind = 'home' | 'work' | 'gym' | 'study' | 'shop' | 'other'
+export type PlaceKind = 'home' | 'work' | 'gym' | 'study' | 'shop' | 'health' | 'other'
 
 /** A spot the player named. Any number of missions can happen there. */
 export interface Place {

@@ -1,0 +1,7 @@
+[functions.plan-missions]
+# The function checks the player itself: claim_ai_request only runs for a valid session.
+verify_jwt = false
+
+[functions.transcribe-voice]
+# Same here, with claim_voice_request.
+verify_jwt = false

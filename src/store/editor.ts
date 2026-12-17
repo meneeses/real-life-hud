@@ -7,7 +7,7 @@ import { useUiStore } from './useUiStore'
 const HOUR = 3_600_000
 
 /** Two hours from now on a round quarter, kept within today while the day allows it. */
-function defaultDueAt() {
+export function defaultDueAt() {
   const time = now()
   const quarter = 15 * 60_000
   const suggested = Math.ceil((time + 2 * HOUR) / quarter) * quarter

@@ -13,12 +13,16 @@ export interface Editor {
   /** Present when editing an existing mission. */
   missionId?: string
   draft: MissionDraft
+  /** Takes over what normally follows adding the mission: a toast and selecting it. */
+  onSaved?: (id: string) => void
 }
 
 export interface PlaceEditor {
   placeId?: string
   /** A new place has no location until the map is clicked. */
   draft: Omit<PlaceDraft, 'location'> & { location?: LngLat }
+  /** Same as in `Editor`. */
+  onSaved?: (id: string) => void
 }
 
 interface UiState {

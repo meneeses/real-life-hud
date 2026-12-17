@@ -43,6 +43,11 @@
         <h2>Your location</h2>
         <p>The map first opens on a city in your time zone. Your device's location is requested only if you click "Use my location". The base and places you save can reveal where you live or work, so save only what you are comfortable with.</p>
 
+        <h2>If you use "Create with AI"</h2>
+        <p>This feature is optional. The text you write, the current date and time, and the names and types of your saved places are sent to Groq, the AI service that organizes them into suggestions. Where your saved places are is not sent. Groq does not keep requests by default, but may log some for up to 30 days to fix failures or investigate abuse. Leave out anything you would rather not share.</p>
+        <p>If you speak instead of writing, the microphone is on only while you record, up to one minute. The recording goes through Supabase to Groq, under the same terms, to be turned into text that you can correct. We do not store the recording.</p>
+        <p>To find an address, the place's name or address is sent from your browser to Photon, a search service run by komoot, with your base rounded to about 10 km so that nearby results come first. Supabase keeps a daily count of your AI requests and recordings, without their content.</p>
+
         <h2>Services involved</h2>
         <p>Supabase stores accounts and saved progress, in São Paulo, Brazil. Vercel hosts the site. Google handles sign-in. OpenFreeMap provides the map and can tell which area you are viewing. Like most online services, they may record technical data such as your IP address.</p>
         <p>If you open directions to a place, Google Maps opens with that destination.</p>
@@ -71,6 +76,11 @@
 
         <h2>Sua localização</h2>
         <p>O mapa abre em uma cidade do seu fuso horário. A localização do aparelho só é pedida se você clicar em "Usar minha localização". A base e os lugares que você salva podem revelar onde você mora ou trabalha, então salve só o que achar adequado.</p>
+
+        <h2>Se você usar o "Criar com IA"</h2>
+        <p>Este recurso é opcional. O texto que você escreve, a data e hora atuais e os nomes e tipos dos seus lugares salvos são enviados ao Groq, o serviço de IA que os organiza em sugestões. A localização dos lugares salvos não é enviada. O Groq não guarda os pedidos por padrão, mas pode registrar alguns por até 30 dias para corrigir falhas ou investigar abusos. Não escreva nada que prefira não compartilhar.</p>
+        <p>Se você falar em vez de escrever, o microfone fica ligado só enquanto você grava, por até um minuto. A gravação passa pelo Supabase e vai ao Groq, nas mesmas condições, para virar um texto que você pode corrigir. Nós não guardamos a gravação.</p>
+        <p>Para encontrar um endereço, o nome ou endereço do lugar é enviado do seu navegador ao Photon, um serviço de busca da komoot, junto com a sua base arredondada para cerca de 10 km, para que os resultados próximos venham primeiro. O Supabase guarda a contagem diária dos seus pedidos à IA e das suas gravações, sem o conteúdo.</p>
 
         <h2>Serviços envolvidos</h2>
         <p>O Supabase guarda as contas e o progresso, em São Paulo. A Vercel hospeda o site. O Google cuida do login. O OpenFreeMap fornece o mapa e consegue saber qual região você está vendo. Como a maioria dos serviços online, eles podem registrar dados técnicos, como o endereço IP.</p>

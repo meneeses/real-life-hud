@@ -1,8 +1,10 @@
-import { Plus, Star, TriangleAlert } from 'lucide-react'
+import { Plus, Sparkles, Star, TriangleAlert } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { CategoryIcon } from '../CategoryIcon'
 import { CATEGORIES } from '../../config/categories'
 import { formatCash, formatDay, formatTime, useT } from '../../i18n/useT'
+import { openAssistant } from '../../store/assistant'
+import { useCloud } from '../../store/cloud'
 import { openEditor } from '../../store/editor'
 import { enterDemo, selectMission } from '../../store/game'
 import { useHudStore } from '../../store/useHudStore'
@@ -21,6 +23,24 @@ export function NewMissionButton() {
     >
       <Plus size={15} strokeWidth={2.2} aria-hidden />
       {t.newMission}
+    </button>
+  )
+}
+
+/** Needs the server, so it is left out of builds without one. */
+function AssistantButton() {
+  const t = useT()
+  const available = useCloud((s) => s.available)
+  const demo = useUiStore((s) => s.demo)
+  if (!available || demo) return null
+  return (
+    <button
+      type="button"
+      onClick={openAssistant}
+      className="mb-3 flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-accent/50 font-semibold text-accent hover:bg-accent/10"
+    >
+      <Sparkles size={16} aria-hidden />
+      {t.assistant.title}
     </button>
   )
 }
@@ -57,6 +77,7 @@ export function MissionSidebar() {
         <NewMissionButton />
       </header>
       <div className="min-h-0 overflow-y-auto p-[17px] pt-[14px]">
+        <AssistantButton />
         {due.length > 0 ? (
           <ul className="flex flex-col gap-[6px]">
             {due.map((m) => (

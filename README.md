@@ -44,6 +44,7 @@ Open `http://localhost:5173/?demo` for a full day of sample missions. The demo h
 - Wanted stars that follow the clock: each overdue mission adds one, up to five
 - Radar with blips pinned to its edge, pointing the true way to far missions
 - The same map from street level to a globe, with countries, cities and neighborhoods named in your language
+- Write what you have to do and the AI suggests the missions and places. You confirm, edit or discard each one (needs sign-in)
 - Optional Google sign-in that saves your progress and joins it across devices
 - English and Portuguese, three skins, and sound effects synthesized in the browser
 - Desktop, tablet and phone layouts, keyboard access and reduced motion
@@ -69,9 +70,13 @@ React 19, TypeScript, Vite, Tailwind CSS 4, MapLibre GL, Zustand and Motion, wit
 - **Missions without an address never overlap.** Each takes a slot on a golden-angle spiral around the base ([`baseOrbit.ts`](src/utils/baseOrbit.ts)).
 - **Local first.** Everything is written to the browser, then copied to the player's account by [`cloud.ts`](src/store/cloud.ts). The game works offline and without an account. Saved data carries a version, and [`useHudStore.ts`](src/store/useHudStore.ts) migrates older ones.
 - **Devices merge instead of overwriting.** Each save has a revision. When two devices moved on separately, [`mergeSaves.ts`](src/utils/mergeSaves.ts) compares both with the last save they shared, so deletions hold and a mission finished twice pays once.
+- **The AI only suggests.** A [Supabase function](supabase/functions/plan-missions/index.ts) keeps the key and the daily limits, [`plan.ts`](src/utils/plan.ts) checks every answer, and addresses come from a map search ([`geocode.ts`](src/utils/geocode.ts)), never from the model.
+- **Voice works in any browser that records audio.** The browser's own speech recognition is blocked in Brave, so [`recorder.ts`](src/utils/recorder.ts) records up to a minute and [another function](supabase/functions/transcribe-voice/index.ts) turns it into text for the player to check.
 - **The database enforces who sees what.** Row-level security limits every player to their own row ([migration](supabase/migrations)). The key in `.env` is public by design.
 
-To use your own Supabase project, run the migration, create a Google web client with your site's address, ending in `/`, as a redirect URI, add its ID to the Google provider in Supabase, and put your values in `.env.local`. With those values empty, the app builds without accounts.
+To use your own Supabase project, run the migrations, create a Google web client with your site's address, ending in `/`, as a redirect URI, add its ID to the Google provider in Supabase, and put your values in `.env.local`. With those values empty, the app builds without accounts.
+
+For the AI, deploy the `plan-missions` and `transcribe-voice` functions with `verify_jwt` off, as in `supabase/config.toml`, and add a [Groq](https://console.groq.com/keys) key to the project's Edge Function secrets as `GROQ_API_KEY`. The daily limits are in the `ai_usage` and `voice_usage` migrations: 10 requests per player and 90 in total, and 20 recordings per player and 400 in total.
 
 ```bash
 npm test          # rules
@@ -84,7 +89,7 @@ npm run build
 
 [Read the privacy policy](https://real-life-hud.vercel.app/privacy.html).
 
-Without an account, missions, places and your base are saved only in your browser. If you sign in with Google, they are also stored in your account, along with your name, email and profile picture as provided by Google, so you can play on any device. Only you can read them through the app, and "Delete account" in the account menu erases them. The map first opens on a city in your time zone, and your location is requested only if you click "Use my location". As with any online map, the tile server (OpenFreeMap) sees which area you are viewing.
+Without an account, missions, places and your base are saved only in your browser. If you sign in with Google, they are also stored in your account, along with your name, email and profile picture as provided by Google, so you can play on any device. Only you can read them through the app, and "Delete account" in the account menu erases them. If you use the AI, your text, your voice recordings and the names of your saved places go to Groq, and the addresses it looks up go to Photon. The map first opens on a city in your time zone, and your location is requested only if you click "Use my location". As with any online map, the tile server (OpenFreeMap) sees which area you are viewing.
 
 ## Credits
 

@@ -1,5 +1,6 @@
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import { lazy, Suspense, useEffect } from 'react'
+import { AssistantModal } from './components/hud/AssistantModal'
 import { DemoControls } from './components/hud/DemoControls'
 import { LocationPrompt } from './components/hud/LocationPrompt'
 import { MissionCompleteOverlay } from './components/hud/MissionCompleteOverlay'
@@ -15,6 +16,7 @@ import { AchievementsView } from './components/views/AchievementsView'
 import { MissionsView } from './components/views/MissionsView'
 import { StatsView } from './components/views/StatsView'
 import { LOCALES, useT } from './i18n/useT'
+import { useAssistant } from './store/assistant'
 import { cancelPicking } from './store/editor'
 import { useHudStore } from './store/useHudStore'
 import { useSettings } from './store/useSettings'
@@ -41,6 +43,7 @@ export default function App() {
   )
   const place = useHudStore((s) => s.places.find((p) => p.id === selectedPlaceId))
   const baseSource = useHudStore((s) => s.player.baseSource)
+  const assistantOpen = useAssistant((s) => s.open)
   useGameLoop()
   useShortcuts()
 
@@ -174,6 +177,8 @@ export default function App() {
           </p>
         </div>
 
+        {/* Steps aside while a suggestion is edited or placed on the map. */}
+        {assistantOpen && !demo && !editor && !placeEditor && !picking && <AssistantModal />}
         {editor && !picking && <NewMissionModal editor={editor} />}
         {placeEditor?.draft.location && !picking && <PlaceModal editor={placeEditor} />}
         <AnimatePresence>

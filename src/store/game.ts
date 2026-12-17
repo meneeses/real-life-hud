@@ -1,7 +1,7 @@
 /** Player actions: the data change plus the sound and feedback that go with it. */
 import { buildDemo, demoStart } from '../config/demoData'
 import { getT } from '../i18n/useT'
-import type { BaseSource, LngLat } from '../types/hud'
+import type { BaseSource, LngLat, PlaceDraft } from '../types/hud'
 import { advanceClock, now, setClockOffset } from '../utils/clock'
 import { playSound, type Sound } from '../utils/soundEngine'
 import { pauseWrites } from './storage'
@@ -86,6 +86,17 @@ export function runTick() {
 export function setBase(base: LngLat, source: BaseSource) {
   hud().setBase(base, source)
   ui().toast({ tone: 'info', text: getT().location.set })
+}
+
+/** Until the player sets a base it is only a guess from the time zone; home is a better one. */
+export function adoptHome({ kind, location }: PlaceDraft) {
+  if (kind === 'home' && hud().player.baseSource === 'timezone') setBase(location, 'manual')
+}
+
+export function createPlace(draft: PlaceDraft) {
+  const place = hud().addPlace(draft)
+  adoptHome(draft)
+  return place
 }
 
 let realData: HudData | null = null

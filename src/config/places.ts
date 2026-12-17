@@ -2,6 +2,7 @@ import {
   BriefcaseBusiness,
   Dumbbell,
   GraduationCap,
+  HeartPulse,
   House,
   MapPin,
   ShoppingCart,
@@ -22,6 +23,7 @@ export const PLACE_KINDS: Record<PlaceKind, KindConfig> = {
   gym: { icon: Dumbbell, color: '#3ccf74', category: 'health' },
   study: { icon: GraduationCap, color: '#f6d743', category: 'study' },
   shop: { icon: ShoppingCart, color: '#c98bf5', category: 'errand' },
+  health: { icon: HeartPulse, color: '#ff7d8f', category: 'health' },
   other: { icon: MapPin, color: '#35c9e8', category: 'errand' },
 }
 
