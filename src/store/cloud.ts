@@ -7,14 +7,17 @@ import { create } from 'zustand'
 import { getT } from '../i18n/useT'
 import { canonical, guestBase, mergeSaves } from '../utils/mergeSaves'
 import { writesPaused } from './storage'
+import { googleSignInUrl, sha256, takeGoogleReply, type GoogleReply } from '../utils/googleSignIn'
 import { freshHud, HUD_VERSION, hudData, migrateHud, useHudStore, type HudData } from './useHudStore'
 import { useUiStore } from './useUiStore'
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined
+const GOOGLE_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined
 
 export const SESSION_KEY = 'hud-session'
 const LINK_KEY = 'hud-cloud'
+const ATTEMPT_KEY = 'hud-sign-in'
 const stashKey = (owner: string) => `hud-unsaved-${owner}`
 
 const SAVE_DELAY = 1200
@@ -34,7 +37,7 @@ interface CloudState {
 }
 
 export const useCloud = create<CloudState>()(() => ({
-  available: Boolean(URL_ && KEY),
+  available: Boolean(URL_ && KEY && GOOGLE_ID),
   account: null,
   status: 'saving',
 }))
@@ -63,7 +66,7 @@ const write = (key: string, value: unknown) => {
 let client: Promise<SupabaseClient> | undefined
 const connect = () =>
   (client ??= import('@supabase/supabase-js').then(({ createClient }) =>
-    createClient(URL_!, KEY!, { auth: { flowType: 'pkce', storageKey: SESSION_KEY } }),
+    createClient(URL_!, KEY!, { auth: { detectSessionInUrl: false, storageKey: SESSION_KEY } }),
   ))
 
 const toast = (text: string, tone: 'info' | 'alert' = 'info') =>
@@ -182,10 +185,26 @@ export async function signIn() {
     .then((s: { external?: { google?: boolean } }) => s.external?.google)
     .catch(() => false)
   if (!ready) return toast(getT().account.unavailable, 'alert')
-  const db = await connect()
-  const { error } = await db.auth.signInWithOAuth({
+  // Goes straight to Google and back, so its screen names this site instead of the database's address.
+  const attempt = { state: crypto.randomUUID(), nonce: crypto.randomUUID() }
+  sessionStorage.setItem(ATTEMPT_KEY, JSON.stringify(attempt))
+  location.assign(
+    googleSignInUrl(GOOGLE_ID!, `${location.origin}/`, attempt.state, await sha256(attempt.nonce)),
+  )
+}
+
+/** Trades Google's signed reply for a session. Only a reply to this tab's own request counts. */
+async function finishSignIn(db: SupabaseClient, reply: GoogleReply) {
+  const attempt = JSON.parse(sessionStorage.getItem(ATTEMPT_KEY) ?? 'null') as {
+    state: string
+    nonce: string
+  } | null
+  sessionStorage.removeItem(ATTEMPT_KEY)
+  if (!attempt || reply.state !== attempt.state) return toast(getT().account.cancelled, 'alert')
+  const { error } = await db.auth.signInWithIdToken({
     provider: 'google',
-    options: { redirectTo: `${location.origin}/` },
+    token: reply.token,
+    nonce: attempt.nonce,
   })
   if (error) toast(getT().account.unavailable, 'alert')
 }
@@ -235,14 +254,14 @@ export function startCloud() {
   document.addEventListener('visibilitychange', () => void sync())
   window.addEventListener('online', () => void sync())
 
-  const params = new URLSearchParams(location.search)
-  if (params.has('error')) {
-    history.replaceState(null, '', location.pathname)
-    toast(getT().account.cancelled, 'alert')
-  }
-  if (!params.has('code') && !read(SESSION_KEY)) return
+  const reply = takeGoogleReply(location.hash)
+  // The token must not stay in the address bar or the history.
+  if (reply) history.replaceState(null, '', location.pathname + location.search)
+  if (reply === 'cancelled') toast(getT().account.cancelled, 'alert')
+  const signingIn = reply && reply !== 'cancelled' ? reply : null
+  if (!signingIn && !read(SESSION_KEY)) return
   void connect()
-    .then((db) =>
+    .then((db) => {
       db.auth.onAuthStateChange((_, session) => {
         const user = session?.user
         if (!user) return useCloud.setState({ account: null })
@@ -250,9 +269,11 @@ export function startCloud() {
         useCloud.setState({ account: { id: user.id, email: user.email ?? '' }, status: 'saving' })
         // The client holds a lock during this callback, so the first request waits its turn.
         schedule(0)
-      }),
-    )
+      })
+      if (signingIn) return finishSignIn(db, signingIn)
+    })
     .catch(() => {
       // The client didn't download. Data stays in the browser until the next visit.
+      if (signingIn) toast(getT().account.unavailable, 'alert')
     })
 }

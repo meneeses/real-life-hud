@@ -71,7 +71,7 @@ React 19, TypeScript, Vite, Tailwind CSS 4, MapLibre GL, Zustand and Motion, wit
 - **Devices merge instead of overwriting.** Each save has a revision. When two devices moved on separately, [`mergeSaves.ts`](src/utils/mergeSaves.ts) compares both with the last save they shared, so deletions hold and a mission finished twice pays once.
 - **The database enforces who sees what.** Row-level security limits every player to their own row ([migration](supabase/migrations)). The key in `.env` is public by design.
 
-To use your own Supabase project, run the migration, turn on Google as a provider and put your values in `.env.local`. With both values empty, the app builds without accounts.
+To use your own Supabase project, run the migration, create a Google web client with your site's address, ending in `/`, as a redirect URI, add its ID to the Google provider in Supabase, and put your values in `.env.local`. With those values empty, the app builds without accounts.
 
 ```bash
 npm test          # rules

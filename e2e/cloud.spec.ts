@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
 
 /** Stands in for the database: one row per player and the same revision check. */
@@ -6,6 +7,7 @@ class FakeCloud {
   online = true
   deleted: string[] = []
   google = true
+  exchanges: { id_token: string; nonce: string }[] = []
 
   async attach(context: BrowserContext) {
     await context.route(/supabase\.co/, async (route) => {
@@ -16,7 +18,10 @@ class FakeCloud {
       if (!this.online) return route.abort()
       if (request.method() === 'OPTIONS') return route.fulfill({ status: 200, headers })
       if (url.pathname.endsWith('/settings')) return json(200, { external: { google: this.google } })
-      if (url.pathname.endsWith('/authorize')) return route.fulfill({ status: 200, contentType: 'text/html', body: 'Google' })
+      if (url.pathname.endsWith('/token') && url.searchParams.get('grant_type') === 'id_token') {
+        this.exchanges.push(request.postDataJSON())
+        return json(200, JSON.parse(session('ana')))
+      }
       if (url.pathname.endsWith('/logout')) return route.fulfill({ status: 204, headers })
       const token = request.headers().authorization?.split('.')[1] ?? ''
       const user = JSON.parse(Buffer.from(token, 'base64url').toString()).sub as string
@@ -203,6 +208,41 @@ test('the demo never reaches the account', async ({ browser }) => {
   expect(cloud.titles()).toEqual(['Real one'])
 })
 
+test('sign-in goes to Google under this site and comes back signed in', async ({ browser }) => {
+  const cloud = new FakeCloud()
+  const page = await device(browser, cloud)
+  let reply = (request: URL) => `id_token=signed&state=${request.searchParams.get('state')}`
+  let nonceSent = ''
+  await page.context().route('https://accounts.google.com/**', (route) => {
+    const request = new URL(route.request().url())
+    nonceSent = request.searchParams.get('nonce')!
+    const back = `${request.searchParams.get('redirect_uri')}#${reply(request)}`
+    return route.fulfill({ contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(back)})</script>` })
+  })
+  const start = async () => {
+    await page.getByRole('button', { name: 'Save your progress' }).click()
+    await page.getByRole('button', { name: 'Continue with Google' }).click()
+  }
+
+  // A reply this tab didn't ask for, and a refusal, both leave the player signed out.
+  reply = () => 'id_token=signed&state=forged'
+  await start()
+  await expect(page.getByText(/You weren't signed in/)).toBeVisible()
+  expect(cloud.exchanges).toEqual([])
+  reply = () => 'error=access_denied'
+  await start()
+  await expect(page.getByText(/You weren't signed in/)).toBeVisible()
+  expect(cloud.exchanges).toEqual([])
+
+  reply = (request) => `id_token=signed&state=${request.searchParams.get('state')}`
+  await start()
+  await saved(page)
+  expect(page.url()).not.toContain('id_token')
+  const [{ id_token, nonce }] = cloud.exchanges
+  expect(id_token).toBe('signed')
+  expect(createHash('sha256').update(nonce).digest('hex')).toBe(nonceSent)
+})
+
 test('sign-in goes to Google, or says so when it is unavailable', async ({ browser }) => {
   const cloud = new FakeCloud()
   cloud.google = false
@@ -212,5 +252,5 @@ test('sign-in goes to Google, or says so when it is unavailable', async ({ brows
   await expect(page.getByText(/Sign-in is unavailable right now/)).toBeVisible()
   cloud.google = true
   await page.getByRole('button', { name: 'Continue with Google' }).click()
-  await page.waitForURL(/auth\/v1\/authorize\?provider=google/)
+  await page.waitForURL(/^https:\/\/accounts\.google\.com\//)
 })
