@@ -61,6 +61,7 @@ export const pt: Dict = {
     cancel: 'Cancelar',
   },
   location: {
+    about: 'O HUD da Vida Real transforma suas tarefas em missões num mapa de verdade.',
     title: 'Coloque sua base no mapa',
     body: 'O mapa abriu em uma cidade do seu fuso horário. Sua base exata fica salva neste navegador e, se você entrar, na sua conta.',
     use: 'Usar minha localização',
@@ -197,6 +198,7 @@ export const pt: Dict = {
     signIn: 'Continuar com o Google',
     privacy: 'Política de privacidade',
     privacyUrl: '/privacy.html#pt',
+    privacyShort: 'Privacidade',
     signInShort: 'Entrar',
     hint: 'Suas missões estão salvas só neste navegador.',
     status: {

@@ -18,7 +18,8 @@ export function LocationPrompt() {
       >
         <X size={17} />
       </button>
-      <h2 id="location-title" className="pr-7 text-[17px] font-semibold">
+      <p className="mb-3 pr-7 leading-relaxed max-lg:hidden">{t.location.about}</p>
+      <h2 id="location-title" className="text-[17px] font-semibold max-lg:pr-7">
         {t.location.title}
       </h2>
       <p className="mt-1.5 leading-relaxed text-soft">{t.location.body}</p>

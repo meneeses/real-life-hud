@@ -59,6 +59,7 @@ export const en = {
     cancel: 'Cancel',
   },
   location: {
+    about: 'Real Life HUD turns your to-do list into missions on a real map.',
     title: 'Put your base on the map',
     body: 'The map opened on a city in your time zone. Your exact base is saved in this browser, and in your account if you sign in.',
     use: 'Use my location',
@@ -191,6 +192,7 @@ export const en = {
     signInShort: 'Sign in',
     privacy: 'Privacy policy',
     privacyUrl: '/privacy.html',
+    privacyShort: 'Privacy policy',
     hint: 'Your missions are saved only in this browser.',
     status: {
       saving: 'Saving…',

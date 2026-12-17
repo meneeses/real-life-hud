@@ -158,7 +158,7 @@ export default function App() {
             </div>
           )}
 
-          <p className="absolute bottom-[72px] left-1/2 flex -translate-x-1/2 gap-1.5 text-[11px] whitespace-nowrap text-soft/85 lg:bottom-2">
+          <p className="absolute bottom-[72px] left-1/2 flex -translate-x-1/2 gap-1.5 text-[11px] whitespace-nowrap text-soft/85 max-[359px]:gap-1 max-[359px]:text-[10px] lg:bottom-2">
             <a href="https://openfreemap.org" target="_blank" rel="noreferrer">
               OpenFreeMap
             </a>
@@ -167,6 +167,9 @@ export default function App() {
             </a>
             <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
               © OpenStreetMap
+            </a>
+            <a href={t.account.privacyUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+              {t.account.privacyShort}
             </a>
           </p>
         </div>
