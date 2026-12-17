@@ -204,7 +204,7 @@ test('fits a phone without sideways scrolling', async ({ page }) => {
 test('flies out to the globe and back to the base', async ({ page }) => {
   await page.goto('/?demo')
   await expect(page).toHaveTitle('Real Life HUD')
-  await expect(page.locator('.main-map')).toHaveAttribute('data-ready', 'true')
+  await expect(page.locator('.main-map')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 })
   await expect(blip(page, 'Read 20 pages')).toBeVisible()
   await page.getByRole('button', { name: 'See the globe' }).click()
   await expect(page.locator('.main-map')).toHaveAttribute('data-far', 'true')

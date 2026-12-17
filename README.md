@@ -2,6 +2,8 @@
 
 Your to-do list as an open-world game. Tasks are missions on a real, dark city map. Finishing them earns cash and XP. Missing a deadline puts wanted stars on you.
 
+**[Play the demo](https://real-life-hud.vercel.app/?demo)** or [start your own](https://real-life-hud.vercel.app).
+
 ![The HUD in demo mode](docs/screenshots/demo.png)
 
 | The whole globe | Mission passed | Classic 2004 skin | Phone |
@@ -42,6 +44,7 @@ Open `http://localhost:5173/?demo` for a full day of sample missions. The demo h
 - Wanted stars that follow the clock: each overdue mission adds one, up to five
 - Radar with blips pinned to its edge, pointing the true way to far missions
 - The same map from street level to a globe, with countries, cities and neighborhoods named in your language
+- Optional Google sign-in that saves your progress and joins it across devices
 - English and Portuguese, three skins, and sound effects synthesized in the browser
 - Desktop, tablet and phone layouts, keyboard access and reduced motion
 - Three achievements with progress, an unlock date, a toast and a sound
@@ -58,13 +61,17 @@ Open `http://localhost:5173/?demo` for a full day of sample missions. The demo h
 
 ## How it's built
 
-React 19, TypeScript, Vite, Tailwind CSS 4, MapLibre GL, Zustand and Motion. There is no backend.
+React 19, TypeScript, Vite, Tailwind CSS 4, MapLibre GL, Zustand and Motion, with Supabase for optional accounts.
 
 - **Rules are pure functions.** [`wantedEngine.ts`](src/utils/wantedEngine.ts), [`achievements.ts`](src/utils/achievements.ts), [`stats.ts`](src/utils/stats.ts) and [`radarMath.ts`](src/utils/radarMath.ts) know nothing about React, so they are tested directly.
 - **One clock.** Everything reads time from [`clock.ts`](src/utils/clock.ts), which is how the demo can skip ahead 30 minutes.
 - **Markers can't drift.** MapLibre positions a wrapper element, and React renders the blip inside it through a portal. Styling never touches the wrapper ([`MapMarker.tsx`](src/components/map/MapMarker.tsx)).
 - **Missions without an address never overlap.** Each takes a slot on a golden-angle spiral around the base ([`baseOrbit.ts`](src/utils/baseOrbit.ts)).
-- **Storage is one file.** [`storage.ts`](src/store/storage.ts) wraps `localStorage` and can be swapped for a cloud backend. Saved data carries a version, and [`useHudStore.ts`](src/store/useHudStore.ts) migrates older ones.
+- **Local first.** Everything is written to the browser, then copied to the player's account by [`cloud.ts`](src/store/cloud.ts). The game works offline and without an account. Saved data carries a version, and [`useHudStore.ts`](src/store/useHudStore.ts) migrates older ones.
+- **Devices merge instead of overwriting.** Each save has a revision. When two devices moved on separately, [`mergeSaves.ts`](src/utils/mergeSaves.ts) compares both with the last save they shared, so deletions hold and a mission finished twice pays once.
+- **The database enforces who sees what.** Row-level security limits every player to their own row ([migration](supabase/migrations)). The key in `.env` is public by design.
+
+To use your own Supabase project, run the migration, turn on Google as a provider and put your values in `.env.local`. With both values empty, the app builds without accounts.
 
 ```bash
 npm test          # rules
@@ -75,7 +82,7 @@ npm run build
 
 ## Privacy
 
-Missions and your base are saved only in your browser. The map first opens on a city in your time zone, and your location is requested only if you click "Use my location". As with any online map, the tile server (OpenFreeMap) sees which area you are viewing.
+Without an account, missions, places and your base are saved only in your browser. If you sign in with Google, they are also stored in your account, along with your name, email and profile picture as provided by Google, so you can play on any device. Only you can read them through the app, and "Delete account" in the account menu erases them. The map first opens on a city in your time zone, and your location is requested only if you click "Use my location". As with any online map, the tile server (OpenFreeMap) sees which area you are viewing.
 
 ## Credits
 

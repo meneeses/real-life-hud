@@ -50,6 +50,8 @@ interface HudStore extends HudData {
 }
 
 export const HUD_STORAGE_KEY = 'hud-da-vida-real'
+/** Raise it with a step in `migrateHud` whenever the saved shape changes. */
+export const HUD_VERSION = 3
 
 const newPlayer = (): PlayerState => ({
   cash: 0,
@@ -60,6 +62,23 @@ const newPlayer = (): PlayerState => ({
   base: cityFromTimeZone(),
   baseSource: 'timezone',
 })
+
+export const freshHud = (): HudData => ({
+  missions: [],
+  player: newPlayer(),
+  places: [],
+  achievements: {},
+})
+
+const toData = ({ missions, player, places, achievements }: HudData): HudData => ({
+  missions,
+  player,
+  places,
+  achievements,
+})
+
+/** Just the saved part of the store. */
+export const hudData = () => toData(useHudStore.getState())
 
 /** Brings data saved by older versions up to date. */
 export function migrateHud(saved: unknown, version: number): HudData {
@@ -77,10 +96,7 @@ export function migrateHud(saved: unknown, version: number): HudData {
 export const useHudStore = create<HudStore>()(
   persist(
     (set, get) => ({
-      missions: [],
-      player: newPlayer(),
-      places: [],
-      achievements: {},
+      ...freshHud(),
 
       addMission: (draft) => {
         const { missions } = get()
@@ -194,15 +210,10 @@ export const useHudStore = create<HudStore>()(
     }),
     {
       name: HUD_STORAGE_KEY,
-      version: 3,
+      version: HUD_VERSION,
       migrate: (saved, version) => migrateHud(saved, version) as HudStore,
       storage: createJSONStorage(() => hudStorage),
-      partialize: ({ missions, player, places, achievements }) => ({
-        missions,
-        player,
-        places,
-        achievements,
-      }),
+      partialize: (state: HudStore) => toData(state),
     },
   ),
 )

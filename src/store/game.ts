@@ -5,7 +5,7 @@ import type { BaseSource, LngLat } from '../types/hud'
 import { advanceClock, now, setClockOffset } from '../utils/clock'
 import { playSound, type Sound } from '../utils/soundEngine'
 import { pauseWrites } from './storage'
-import { useHudStore, type HudData } from './useHudStore'
+import { hudData, useHudStore, type HudData } from './useHudStore'
 import { useSettings } from './useSettings'
 import { useUiStore } from './useUiStore'
 
@@ -101,10 +101,7 @@ const closeEverything = {
 }
 
 export function enterDemo() {
-  if (!realData) {
-    const { missions, player, places, achievements } = hud()
-    realData = { missions, player, places, achievements }
-  }
+  realData ??= hudData()
   pauseWrites(true)
   const start = demoStart()
   setClockOffset(start - Date.now())

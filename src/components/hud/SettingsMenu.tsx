@@ -1,31 +1,49 @@
-import { Crosshair, LocateFixed, Play, Settings, Volume2, VolumeX } from 'lucide-react'
+import {
+  CircleUserRound,
+  Cloud,
+  CloudOff,
+  Crosshair,
+  LocateFixed,
+  Play,
+  Settings,
+  Volume2,
+  VolumeX,
+} from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { THEME_IDS, THEMES } from '../../config/themes'
 import { useT } from '../../i18n/useT'
+import { useCloud } from '../../store/cloud'
 import { toggleDemo } from '../../store/game'
 import { useSettings } from '../../store/useSettings'
 import { useUiStore } from '../../store/useUiStore'
+import { AccountPanel } from './AccountPanel'
 import { useLocate } from './useLocate'
+
+const popover =
+  'popover absolute top-full right-0 z-30 mt-2 rounded-xl border border-line bg-solid p-3 shadow-2xl lg:right-auto lg:left-0'
 
 export function SettingsMenu() {
   const t = useT()
   const { lang, theme, sound, set } = useSettings()
   const demo = useUiStore((s) => s.demo)
-  const [open, setOpen] = useState(false)
+  const { available, account, status } = useCloud()
+  const [open, setOpen] = useState<'settings' | 'account' | null>(null)
+  const close = () => setOpen(null)
   const { locating, locateBase } = useLocate()
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
+  const accountTrigger = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     if (!open) return
     const onPointer = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false)
+      if (!root.current?.contains(e.target as Node)) setOpen(null)
     }
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
       e.stopPropagation()
-      setOpen(false)
-      trigger.current?.focus()
+      setOpen(null)
+      ;(open === 'account' ? accountTrigger : trigger).current?.focus()
     }
     document.addEventListener('pointerdown', onPointer)
     document.addEventListener('keydown', onKey, true)
@@ -36,6 +54,8 @@ export function SettingsMenu() {
   }, [open])
 
   const item = 'flex min-h-9 w-full items-center gap-2.5 rounded-md px-2 text-left hover:bg-white/8'
+  const AccountIcon = !account ? CircleUserRound : status === 'saved' || status === 'saving' ? Cloud : CloudOff
+  const accountLabel = account ? `${t.account.label}: ${t.account.status[status]}` : t.account.title
 
   return (
     <div ref={root} className="relative">
@@ -58,21 +78,39 @@ export function SettingsMenu() {
         >
           {lang.toUpperCase()}
         </button>
+        {available && !demo && (
+          <button
+            ref={accountTrigger}
+            type="button"
+            className="icon-btn"
+            aria-label={accountLabel}
+            title={accountLabel}
+            aria-expanded={open === 'account'}
+            onClick={() => setOpen(open === 'account' ? null : 'account')}
+          >
+            <AccountIcon size={18} />
+          </button>
+        )}
         <button
           ref={trigger}
           type="button"
           className="icon-btn"
           aria-label={t.settings.open}
           title={t.settings.open}
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
+          aria-expanded={open === 'settings'}
+          onClick={() => setOpen(open === 'settings' ? null : 'settings')}
         >
           <Settings size={18} />
         </button>
       </div>
 
-      {open && (
-        <div className="popover absolute top-full right-0 z-30 mt-2 w-64 rounded-xl border border-line bg-solid p-3 shadow-2xl lg:right-auto lg:left-0">
+      {open === 'account' && (
+        <div className={`${popover} w-72`}>
+          <AccountPanel itemClass={item} close={close} />
+        </div>
+      )}
+      {open === 'settings' && (
+        <div className={`${popover} w-64`}>
           <fieldset>
             <legend className="mb-1 px-2 text-[13px] text-soft">{t.settings.skin}</legend>
             {THEME_IDS.map((id) => (
@@ -104,7 +142,7 @@ export function SettingsMenu() {
                 type="button"
                 className={item}
                 onClick={() => {
-                  setOpen(false)
+                  close()
                   useUiStore.getState().set({ picking: 'base', view: 'map' })
                 }}
               >
@@ -118,7 +156,7 @@ export function SettingsMenu() {
               type="button"
               className={item}
               onClick={() => {
-                setOpen(false)
+                close()
                 toggleDemo()
               }}
             >

@@ -6,7 +6,9 @@ export const pauseWrites = (value: boolean) => {
   paused = value
 }
 
-/** The one place that knows where data lives. Swap it to move to a cloud backend. */
+export const writesPaused = () => paused
+
+/** Where the game is saved. `cloud.ts` copies it to the player's account, if there is one. */
 export const hudStorage: StateStorage = {
   getItem: (key) => {
     try {
