@@ -189,6 +189,8 @@ export const en = {
     body: 'Your progress is saved only in this browser. Sign in to keep your missions, places and base safe, and to play on any device.',
     signIn: 'Continue with Google',
     signInShort: 'Sign in',
+    privacy: 'Privacy policy',
+    privacyUrl: '/privacy.html',
     hint: 'Your missions are saved only in this browser.',
     status: {
       saving: 'Saving…',

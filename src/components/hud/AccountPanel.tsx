@@ -42,6 +42,14 @@ export function AccountPanel({ itemClass, close }: { itemClass: string; close: (
           <GoogleMark />
           {t.signIn}
         </button>
+        <a
+          href={t.privacyUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-3 block text-center text-[13px] text-soft underline underline-offset-2 hover:text-ink"
+        >
+          {t.privacy}
+        </a>
       </div>
     )
   }

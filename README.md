@@ -82,6 +82,8 @@ npm run build
 
 ## Privacy
 
+[Read the privacy policy](https://real-life-hud.vercel.app/privacy.html).
+
 Without an account, missions, places and your base are saved only in your browser. If you sign in with Google, they are also stored in your account, along with your name, email and profile picture as provided by Google, so you can play on any device. Only you can read them through the app, and "Delete account" in the account menu erases them. The map first opens on a city in your time zone, and your location is requested only if you click "Use my location". As with any online map, the tile server (OpenFreeMap) sees which area you are viewing.
 
 ## Credits

@@ -195,6 +195,8 @@ export const pt: Dict = {
     title: 'Salvar seu progresso',
     body: 'Seu progresso está salvo só neste navegador. Entre para não perder suas missões, lugares e base, e para jogar em qualquer aparelho.',
     signIn: 'Continuar com o Google',
+    privacy: 'Política de privacidade',
+    privacyUrl: '/privacy.html#pt',
     signInShort: 'Entrar',
     hint: 'Suas missões estão salvas só neste navegador.',
     status: {
